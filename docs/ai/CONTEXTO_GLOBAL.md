@@ -40,7 +40,7 @@ proyecto/
 ```
 
 ## Estado Actual del Desarrollo
-**Incremento activo**: I1 — Fundación
+**Incremento activo**: I2 — Identidad
 Ver [ROADMAP.md](../gestion/ROADMAP.md) para el plan completo.
 
 ## Reglas Críticas (¡NO ignorar!)

@@ -1,6 +1,6 @@
 # Roadmap — Metodología Incremental
 
-## Estado Actual: `I1 — Fundación` 🔵
+## Estado Actual: `I2 — Identidad` 🔵
 
 ---
 
@@ -15,8 +15,8 @@ graph LR
     I4 --> I5["I5: Visualización"]
     I5 --> I6["I6: PWA / Offline"]
 
-    style I1 fill:#4299E1,color:#fff
-    style I2 fill:#A0AEC0,color:#fff
+    style I1 fill:#48BB78,color:#fff
+    style I2 fill:#4299E1,color:#fff
     style I3 fill:#A0AEC0,color:#fff
     style I4 fill:#A0AEC0,color:#fff
     style I5 fill:#A0AEC0,color:#fff
@@ -29,12 +29,12 @@ graph LR
 
 ## Plan de Incrementos
 
-### I1: Fundación ⚪
+### I1: Fundación ✅
 - **Objetivo**: Setup completo del proyecto, base de datos y estructura de carpetas
 - **Entregable**: Proyecto corriendo en local (frontend + backend + DB) sin funcionalidad
 - **Detalle**: [I1_FUNDACION.md](./incrementos/I1_FUNDACION.md)
 
-### I2: Identidad ⚪
+### I2: Identidad 🔵
 - **Objetivo**: Registro, login, Google SSO, JWT, RBAC
 - **Módulo**: Módulo 1
 - **RFs**: RF-1.1 a RF-1.7
