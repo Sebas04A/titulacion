@@ -17,6 +17,9 @@ venv/
 env/
 .env
 
+# --- Infrastructure (Podman/Docker) ---
+infrastructure/data/
+
 # --- Entornos ---
 .env
 .env.local
@@ -36,6 +39,9 @@ Thumbs.db
 # --- Logs ---
 *.log
 npm-debug.log*
+
+# --- pnpm ---
+# pnpm-lock.yaml is tracked (lock files should be in git)
 
 # --- Alembic ---
 # No ignorar migrations/, sí ignorar:

@@ -9,21 +9,21 @@ Establecer la base técnica del proyecto: estructura de carpetas, configuración
 ## Tareas Técnicas
 
 ### Frontend
-- [ ] Inicializar proyecto React + Vite con `npx create-vite`
-- [ ] Configurar estructura de carpetas (`components/`, `pages/`, `hooks/`, `services/`, `utils/`, `context/`)
-- [ ] Instalar dependencias base: `react-router-dom`, `leaflet`, `axios`
-- [ ] Configurar `.env.example` con variables mínimas
-- [ ] Crear página placeholder (App Shell básico)
-- [ ] Verificar que `npm run dev` funcione
+- [x] Inicializar proyecto React + Vite con `npx create-vite`
+- [x] Configurar estructura de carpetas (`components/`, `pages/`, `hooks/`, `services/`, `utils/`, `context/`)
+- [x] Instalar dependencias base: `react-router-dom`, `leaflet`, `axios` (via pnpm)
+- [x] Configurar `.env.example` con variables mínimas
+- [x] Crear página placeholder (App Shell básico)
+- [x] Verificar que `pnpm run dev` funcione
 
 ### Backend
-- [ ] Inicializar proyecto FastAPI con estructura modular
-- [ ] Configurar estructura de carpetas (`api/`, `models/`, `services/`, `schemas/`, `middleware/`, `utils/`)
-- [ ] Instalar dependencias: `fastapi`, `uvicorn`, `sqlalchemy`, `psycopg2-binary`, `geoalchemy2`, `python-jose`, `passlib`
-- [ ] Configurar `config.py` con Pydantic Settings
-- [ ] Configurar CORS middleware
-- [ ] Crear endpoint de health check: `GET /api/health`
-- [ ] Verificar que `uvicorn` corra sin errores
+- [x] Inicializar proyecto FastAPI con estructura modular
+- [x] Configurar estructura de carpetas (`api/`, `models/`, `services/`, `schemas/`, `middleware/`, `utils/`)
+- [x] Instalar dependencias (via micromamba + pip): `fastapi`, `uvicorn`, `sqlalchemy`, `psycopg2`, `geoalchemy2`, `python-jose`, `passlib`
+- [x] Configurar `config.py` con Pydantic Settings
+- [x] Configurar CORS middleware
+- [x] Crear endpoint de health check: `GET /api/health`
+- [x] Verificar que `uvicorn` corra sin errores
 
 ### Base de Datos
 - [ ] Configurar PostgreSQL con extensión PostGIS
@@ -34,14 +34,14 @@ Establecer la base técnica del proyecto: estructura de carpetas, configuración
 - [ ] Configurar Alembic para migraciones
 
 ### Configuración General
-- [ ] Crear `.gitignore` (node_modules, venv, .env, __pycache__)
-- [ ] Inicializar repositorio Git
-- [ ] Primer commit con estructura base
+- [x] Crear `.gitignore` (node_modules, venv, .env, __pycache__)
+- [x] Inicializar repositorio Git
+- [ ] Primer commit con estructura base completa
 
 ## Criterios de Aceptación
-- [ ] `npm run dev` levanta el frontend en `localhost:5173`
-- [ ] `uvicorn` levanta el backend en `localhost:8000`
-- [ ] `GET /api/health` retorna `200 OK`
+- [x] `pnpm run dev` levanta el frontend en `localhost:5173`
+- [x] `uvicorn` levanta el backend en `localhost:8000`
+- [x] `GET /api/health` retorna `200 OK`
 - [ ] PostGIS está habilitado (`SELECT PostGIS_Version()` funciona)
 - [ ] Las 3 tablas existen con sus columnas correctas
 

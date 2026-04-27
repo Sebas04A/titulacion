@@ -127,26 +127,28 @@ Ver detalle completo en [01_ARQUITECTURA.md](./01_ARQUITECTURA.md#variables-de-e
 
 ## Setup Local
 
-### Frontend
+### Base de Datos (Podman Compose)
 ```bash
-cd frontend
-npm install
-cp .env.example .env   # Configurar variables
-npm run dev             # http://localhost:5173
+cd infrastructure
+podman-compose up -d   # Levanta PostgreSQL 16 + PostGIS 3.4
+# Verificar: podman exec -it reportes_quito_db psql -U dev_user -d reportes_quito -c "SELECT PostGIS_Version();"
 ```
 
-### Backend
+### Backend (Micromamba)
 ```bash
+# Activar entorno (ya creado: reportes-quito)
+micromamba activate reportes-quito
+
 cd backend
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
 cp .env.example .env   # Configurar variables
 uvicorn app.main:app --reload  # http://localhost:8000
 ```
 
-### Base de Datos
+### Frontend (pnpm)
 ```bash
-# Asegurar que PostgreSQL tenga la extensión PostGIS
-CREATE EXTENSION IF NOT EXISTS postgis;
+cd frontend
+pnpm install
+cp .env.example .env   # Configurar variables
+pnpm run dev            # http://localhost:5173
 ```
+
