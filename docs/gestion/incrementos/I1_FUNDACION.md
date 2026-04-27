@@ -1,0 +1,51 @@
+# Incremento 1: Fundación
+
+## Objetivo
+Establecer la base técnica del proyecto: estructura de carpetas, configuración de tools, base de datos con PostGIS, y proyecto corriendo en local (frontend + backend) sin funcionalidad de negocio.
+
+## Dependencias
+- Ninguna (es el primer incremento)
+
+## Tareas Técnicas
+
+### Frontend
+- [ ] Inicializar proyecto React + Vite con `npx create-vite`
+- [ ] Configurar estructura de carpetas (`components/`, `pages/`, `hooks/`, `services/`, `utils/`, `context/`)
+- [ ] Instalar dependencias base: `react-router-dom`, `leaflet`, `axios`
+- [ ] Configurar `.env.example` con variables mínimas
+- [ ] Crear página placeholder (App Shell básico)
+- [ ] Verificar que `npm run dev` funcione
+
+### Backend
+- [ ] Inicializar proyecto FastAPI con estructura modular
+- [ ] Configurar estructura de carpetas (`api/`, `models/`, `services/`, `schemas/`, `middleware/`, `utils/`)
+- [ ] Instalar dependencias: `fastapi`, `uvicorn`, `sqlalchemy`, `psycopg2-binary`, `geoalchemy2`, `python-jose`, `passlib`
+- [ ] Configurar `config.py` con Pydantic Settings
+- [ ] Configurar CORS middleware
+- [ ] Crear endpoint de health check: `GET /api/health`
+- [ ] Verificar que `uvicorn` corra sin errores
+
+### Base de Datos
+- [ ] Configurar PostgreSQL con extensión PostGIS
+- [ ] Crear esquema inicial con tablas: `users`, `categories`, `reports`
+- [ ] Definir columna geoespacial `GEOMETRY(POINT, 4326)` en `reports`
+- [ ] Crear índice espacial GIST
+- [ ] Poblar tabla `categories` con datos semilla (6 categorías)
+- [ ] Configurar Alembic para migraciones
+
+### Configuración General
+- [ ] Crear `.gitignore` (node_modules, venv, .env, __pycache__)
+- [ ] Inicializar repositorio Git
+- [ ] Primer commit con estructura base
+
+## Criterios de Aceptación
+- [ ] `npm run dev` levanta el frontend en `localhost:5173`
+- [ ] `uvicorn` levanta el backend en `localhost:8000`
+- [ ] `GET /api/health` retorna `200 OK`
+- [ ] PostGIS está habilitado (`SELECT PostGIS_Version()` funciona)
+- [ ] Las 3 tablas existen con sus columnas correctas
+
+## Notas de Implementación
+- No implementar lógica de negocio en este incremento
+- Enfocarse en que todo compile y corra sin errores
+- Verificar conectividad frontend → backend (CORS)
