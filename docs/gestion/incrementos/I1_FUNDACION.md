@@ -26,12 +26,12 @@ Establecer la base técnica del proyecto: estructura de carpetas, configuración
 - [x] Verificar que `uvicorn` corra sin errores
 
 ### Base de Datos
-- [ ] Configurar PostgreSQL con extensión PostGIS
-- [ ] Crear esquema inicial con tablas: `users`, `categories`, `reports`
-- [ ] Definir columna geoespacial `GEOMETRY(POINT, 4326)` en `reports`
-- [ ] Crear índice espacial GIST
-- [ ] Poblar tabla `categories` con datos semilla (6 categorías)
-- [ ] Configurar Alembic para migraciones
+- [x] Configurar PostgreSQL con extensión PostGIS
+- [x] Crear esquema inicial con tablas: `users`, `categories`, `reports`
+- [x] Definir columna geoespacial `GEOMETRY(POINT, 4326)` en `reports`
+- [x] Crear índice espacial GIST
+- [x] Poblar tabla `categories` con datos semilla (6 categorías)
+- [x] Configurar Alembic para migraciones
 
 ### Configuración General
 - [x] Crear `.gitignore` (node_modules, venv, .env, __pycache__)
@@ -42,8 +42,8 @@ Establecer la base técnica del proyecto: estructura de carpetas, configuración
 - [x] `pnpm run dev` levanta el frontend en `localhost:5173`
 - [x] `uvicorn` levanta el backend en `localhost:8000`
 - [x] `GET /api/health` retorna `200 OK`
-- [ ] PostGIS está habilitado (`SELECT PostGIS_Version()` funciona)
-- [ ] Las 3 tablas existen con sus columnas correctas
+- [x] PostGIS está habilitado (`SELECT PostGIS_Version()` funciona)
+- [x] Las 3 tablas existen con sus columnas correctas
 
 ## Notas de Implementación
 - No implementar lógica de negocio en este incremento
