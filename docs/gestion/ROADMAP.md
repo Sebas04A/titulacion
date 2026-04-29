@@ -1,6 +1,6 @@
 # Roadmap — Metodología Incremental
 
-## Estado Actual: `I2 — Identidad` 🔵
+## Estado Actual: `I3 — Mapa Core` 🔵
 
 ---
 
@@ -16,8 +16,8 @@ graph LR
     I5 --> I6["I6: PWA / Offline"]
 
     style I1 fill:#48BB78,color:#fff
-    style I2 fill:#4299E1,color:#fff
-    style I3 fill:#A0AEC0,color:#fff
+    style I2 fill:#48BB78,color:#fff
+    style I3 fill:#4299E1,color:#fff
     style I4 fill:#A0AEC0,color:#fff
     style I5 fill:#A0AEC0,color:#fff
     style I6 fill:#A0AEC0,color:#fff
@@ -34,14 +34,14 @@ graph LR
 - **Entregable**: Proyecto corriendo en local (frontend + backend + DB) sin funcionalidad
 - **Detalle**: [I1_FUNDACION.md](./incrementos/I1_FUNDACION.md)
 
-### I2: Identidad 🔵
+### I2: Identidad ✅
 - **Objetivo**: Registro, login, Google SSO, JWT, RBAC
 - **Módulo**: Módulo 1
 - **RFs**: RF-1.1 a RF-1.7
 - **HUs**: HU-01 a HU-04
 - **Detalle**: [I2_IDENTIDAD.md](./incrementos/I2_IDENTIDAD.md)
 
-### I3: Mapa Core ⚪
+### I3: Mapa Core 🔵
 - **Objetivo**: Mapa interactivo con GPS, geofencing y geocodificación
 - **Módulo**: Módulo 2
 - **RFs**: RF-2.1 a RF-2.7

@@ -1,0 +1,24 @@
+/* icon-button.css */
+.icon-button {
+  padding: var(--space-2); /* Reducir padding horizontal de un botón normal */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full); /* Generalmente circulares */
+  aspect-ratio: 1 / 1;
+}
+
+.icon-button[data-size="sm"] {
+  width: 32px;
+  height: 32px;
+}
+
+.icon-button[data-size="md"] {
+  width: 44px;
+  height: 44px;
+}
+
+.icon-button[data-size="lg"] {
+  width: 56px;
+  height: 56px;
+}

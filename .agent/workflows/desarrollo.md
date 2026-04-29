@@ -29,6 +29,7 @@ Con esto ya sabes:
 ## FASE 1: Determinar Qué Hacer
 
 6. Del archivo del incremento activo (`IX_*.md`), localizar la **primera tarea con `[ ]`** (no completada)
+6b. Leer `docs/gestion/DEUDA_TECNICA.md` y verificar si algún ítem pendiente corresponde a este incremento. Si hay uno, implementarlo como parte de las tareas del incremento.
 7. Leer el archivo de especificación correspondiente de `docs/analisis/`:
    - Incremento I1 → `analisis/01_ARQUITECTURA.md` + `analisis/11_CONVENCIONES_DESARROLLO.md`
    - Incremento I2 → `analisis/03_MOD1_IDENTIDAD.md`
@@ -89,6 +90,34 @@ Con esto ya sabes:
   ```
 - **Naming**: PascalCase para componentes React, snake_case para Python, camelCase para hooks/services JS
 - **Commits**: Usar Conventional Commits: `feat(modulo): descripción`
+
+### Sub-flujo UI (solo si la tarea toca frontend visual)
+
+**Lee primero** (en este orden, una vez por sesión):
+1. `docs/analisis/12_REQUISITOS_UI_UX.md` — los 4 pilares + reglas globales (mobile-first, 3 taps, contraste, feedback)
+2. `docs/analisis/13_SISTEMA_DISENO.md` — tokens, paletas, tipografía, voz, catálogo de componentes, a11y, anti-patrones
+3. `docs/ai/AGENTE_FRONTEND.md` — guía operativa: mapa de archivos, decisión rápida de checkpoints, patrones recurrentes, comandos de auditoría, checklist pre-commit
+
+**Reglas no negociables**:
+- **0 hex hardcodeados** en JSX/JS — todo `var(--color-*)`. Excepción única: colores de categoría de RF-3.2.
+- **0 estilos inline con literales** (`style={{ background: '#...' }}`, `padding: '13px'`). Permitido solo para valores **dinámicos** calculados en runtime.
+- **Reutiliza primitivos** de `frontend/src/components/UI/` antes de crear uno nuevo.
+- **Iconos siempre con etiqueta** (texto visible o `aria-label`). Decorativos: `aria-hidden="true"`.
+- **Mobile-first**: target 320–414 px. Áreas táctiles ≥ 44×44 px. Cuerpo ≥ 16 px. Contraste ≥ 4.5:1 (RNF-3.2).
+- **Respeta `prefers-reduced-motion: reduce`** en cualquier animación > 120 ms.
+- **Copy** en tono vecinal/cercano (ver §10 de `13_SISTEMA_DISENO.md`). Sin jerga técnica.
+
+### 🛑 CHECKPOINT UI: Pedir confirmación SI:
+- Vas a **añadir un token nuevo** (color, spacing, radio, motion) que no existe en `tokens.css` → presenta el caso, registra en `tokens.css` Y en `13_SISTEMA_DISENO.md` solo tras aprobación.
+- Vas a **crear un componente UI nuevo** que no figura en §11 del sistema de diseño → añade su anatomía allí ANTES de codificar.
+- Vas a **eliminar o reorganizar archivos de `styles/`** (`index.css`, `auth.css`, `global.css`).
+- Vas a **introducir una librería de UI/CSS** (Tailwind, Sass, design system externo, font loader nuevo).
+
+### Pruebas adicionales para UI (suman a las de FASE 4)
+- DevTools en **320 px / 414 px / 1024 px**.
+- Tab-order completo con teclado; **Esc** cierra modales/sheets; **Enter/Space** activa controles.
+- `prefers-reduced-motion: reduce` activado → la pantalla sigue siendo usable.
+- Lighthouse Accessibility ≥ 95 en pantallas con flujo crítico (auth, reporte, mapa).
 
 ## FASE 4: Probar (OBLIGATORIO — No Saltar Nunca)
 
@@ -236,6 +265,7 @@ Al pedir confirmación, presenta:
 | Momento | Pedir Confirmación | Ser Autónomo |
 |---------|--------------------|--------------|
 | **Antes de implementar** | Dependencia nueva, cambio de BD, refactor, ambigüedad | Crear archivos según spec, instalar deps listadas |
+| **UI: token o componente nuevo** | Añadir color/spacing/radio/motion fuera de `tokens.css`; crear componente UI no catalogado | Reutilizar primitivos existentes y tokens ya definidos |
 | **Después de probar** | UI visual, flujos críticos, servicios externos, edge cases | Tests que pasan limpio y coinciden con spec |
 | **Decisiones técnicas** | SIEMPRE presentar opciones al usuario | — |
 | **Cierre de incremento** | SIEMPRE pedir confirmación final | — |
@@ -288,6 +318,10 @@ LEER SEGÚN NECESIDAD:
   docs/analisis/02_MODELO_DATOS.md    → Si tocas DB
   docs/analisis/10_DIAGRAMAS_*.md     → Si necesitas flujos
   docs/analisis/11_CONVENCIONES_*.md  → Naming y estructura
+  docs/analisis/12_REQUISITOS_UI_UX.md → Si tocas UI: 4 pilares + reglas globales
+  docs/analisis/13_SISTEMA_DISENO.md  → Si tocas UI: tokens, componentes, voz, a11y
+  docs/ai/AGENTE_FRONTEND.md          → Si tocas UI: guía operativa (patrones, auditoría, checklist)
+  docs/gestion/DEUDA_TECNICA.md       → Siempre al inicio de un incremento: ítems diferidos que puede tocar este incremento
 
 ACTUALIZAR DESPUÉS DE TRABAJAR:
   docs/gestion/incrementos/IX_*.md    → Marcar [x] tareas
@@ -295,4 +329,5 @@ ACTUALIZAR DESPUÉS DE TRABAJAR:
   docs/gestion/DECISIONES.md          → Si hubo decisiones
   docs/gestion/ROADMAP.md             → Si cerró incremento
   docs/ai/CONTEXTO_GLOBAL.md          → Si cambió el estado
+  docs/gestion/DEUDA_TECNICA.md       → Si se resolvió un ítem (mover a "Resueltos") o se añadió uno nuevo
 ```

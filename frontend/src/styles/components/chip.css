@@ -1,0 +1,52 @@
+/* chip.css */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-family: inherit;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  cursor: default;
+  transition: all var(--motion-fast);
+  white-space: nowrap;
+}
+
+.chip--interactive {
+  cursor: pointer;
+}
+
+.chip--interactive:hover {
+  background-color: var(--color-border);
+}
+
+.chip--active {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.chip--active.chip--interactive:hover {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+/* Soporte para modo enfocado */
+.chip:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Categorías específicas (solo afectan color cuando está activo) */
+/* RF-3.2: Uso de colores de categoría */
+.chip--cat-seguridad.chip--active { background-color: var(--cat-seguridad); border-color: var(--cat-seguridad); color: white; }
+.chip--cat-movilidad.chip--active { background-color: var(--cat-movilidad); border-color: var(--cat-movilidad); color: white; }
+.chip--cat-infraestructura.chip--active { background-color: var(--cat-infraestructura); border-color: var(--cat-infraestructura); color: white; }
+.chip--cat-eventos.chip--active { background-color: var(--cat-eventos); border-color: var(--cat-eventos); color: white; }
+.chip--cat-ferias.chip--active { background-color: var(--cat-ferias); border-color: var(--cat-ferias); color: white; }
+.chip--cat-limpieza.chip--active { background-color: var(--cat-limpieza); border-color: var(--cat-limpieza); color: white; }

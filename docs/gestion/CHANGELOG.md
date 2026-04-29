@@ -5,6 +5,85 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## [2026-04-28] — Incremento 2: QA Post-Cierre — Bugs de Auth y UX
+
+### Corregido
+- `authService.js`: Interceptor de Axios trataba cualquier 401 como "Sesión Expirada", incluyendo el de credenciales incorrectas en `/login`. Ahora excluye los endpoints de auth (`/login`, `/register`, `/google`) del evento `auth:unauthorized`.
+- `authService.js`: Errores 422 de Pydantic llegaban como array de objetos y se mostraban como `[object Object]`. Nueva función `parseDetail` convierte el array a string legible y traduce los mensajes de Pydantic del inglés al español.
+- `auth_service.py`: Token de recuperación de contraseña expiraba en 15 minutos, demasiado corto para uso manual. Ampliado a 1 hora. `verify_password_reset_token` ahora distingue `ExpiredSignatureError` de otros errores JWT para dar mensajes diferenciados.
+- `auth.py`: Mensajes de backend exponían información técnica ("Usuario no encontrado", "Token inválido o expirado"). Unificados a mensajes amigables que no revelan estado interno.
+- `auth.py`: "Credenciales incorrectas" → "El correo o la contraseña no son correctos."
+- `LoginPage.jsx`, `RegisterPage.jsx`, `ForgotPasswordPage.jsx`, `ResetPasswordPage.jsx`: Todos los `catch` migrados a `err.friendlyMessage` (centralizado en el interceptor). Títulos de toast genéricos "Error" reemplazados por descripciones accionables. Typo "Fallo" → "Falló".
+- `LoginPage.jsx`: Enlace "¿Olvidaste tu contraseña?" recibe `tabIndex={-1}` para que Tab salte directamente del email a la contraseña.
+- `LoginPage.jsx`: Eliminado placeholder `••••••••` del campo contraseña cuando está vacío.
+
+### Añadido
+- `ProfilePage.jsx`: Botón temporal de cambio de tema (claro/oscuro) usando el hook `useTheme` existente. Se moverá a su ubicación definitiva en una iteración posterior.
+
+---
+
+## [2026-04-28] — Incremento 2: QA y Cierre — Recuperación de Contraseña
+
+### Corregido
+- Backend (`backend/app/api/auth.py`): Bug BUG-001 — `reset-password` lanzaba HTTP 500 por intentar convertir un UUID a `int`. Corregido usando `UUID(user_id)` con manejo de `ValueError` (ver `docs/gestion/pruebas/I2_IDENTIDAD_TESTS.md`).
+
+### Añadido
+- Pruebas: Sección de QA completo para recuperación de contraseña (REC-01 a REC-07) en `docs/gestion/pruebas/I2_IDENTIDAD_TESTS.md`, incluyendo casos de anti-enumeración, token inválido, contraseña débil y verificación post-reset.
+- Documentación: Registro formal del BUG-001 con causa raíz, fix y evidencia de corrección.
+
+---
+
+## [2026-04-28] — Coherencia Frontend (Fases 6-10)
+
+### Añadido
+- **Marco Estructural**: Creado `AppShell` para unificar la navegación y el estilo global de la aplicación (ADR-006).
+- **Gestión de Temas**: Hook `useTheme` con persistencia en `localStorage` y soporte para preferencias del sistema.
+- **Safe Areas**: Implementado soporte para dispositivos con notch (iPhone) en el `TopBar`.
+- **Layouts**: Implementado sistema de layouts dinámicos (Mapa full-bleed vs Contenedor centrado).
+- **Feedback Global**: Implementado `CustomEvent` en `ToastProvider` para reusabilidad desde Axios.
+- **Modo Offline**: Creado `OfflineBanner` que detecta la pérdida de conexión.
+- **Accesibilidad y Motion**: `Modal`, `BottomSheet` y `Toast` ahora respetan `prefers-reduced-motion` (ADR-007). Eliminación de literales hardcodeados en JSX mediante la nueva utilidad `motion.js` que lee directamente de los tokens CSS.
+- **Focus Trap**: El foco ahora se mantiene dentro de los componentes superpuestos y soportan cierre con `Esc`.
+- **Contraste A11y**: Creados tokens `--color-*-strong` para asegurar que el texto/iconos superen el ratio de 4.5:1.
+
+---
+
+## [2026-04-28] — Coherencia Frontend (Fases 1-5)
+
+### Añadido
+- **Sistema de Diseño**: Creado `tokens.css` y estandarizados colores, tipografía (Plus Jakarta Sans) y sombras.
+- **Primitivos UI**: Implementados componentes base `Button`, `IconButton`, `Input`, `Select`, `FormField`, `Modal`, `BottomSheet`, `Chip`, `Card`, `Avatar`, `EmptyState`, `Skeleton`, `Spinner`, `Toast`.
+- **Accesibilidad**: Se implementaron atributos `aria-*` y navegación por teclado en todos los modales y formularios.
+
+### Cambiado
+- **Refactor de Pantallas**: `LoginPage`, `RegisterPage`, `ProfilePage`, `ForgotPasswordPage`, `ResetPasswordPage` y `MapPage` actualizados para consumir los nuevos primitivos y eliminar `auth.css`.
+- **Estructura CSS**: Eliminación de estilos inline estáticos y clases globales no semánticas.
+
+---
+
+## [2026-04-27] — Incremento 2: Identidad y Acceso — Backend & Frontend completo
+
+### Añadido
+- Backend: Endpoint `POST /api/auth/register` con validación de LOPDP y seguridad BCrypt.
+- Backend: Endpoint `POST /api/auth/login` con rate limiting (slowapi) y generación de JWT.
+- Backend: Endpoint `POST /api/auth/google` para autenticación federada.
+- Backend: Middleware `get_current_user` para validación de JWT en rutas protegidas.
+- Backend: Endpoints `/me` (GET/DELETE) para gestión de perfil y "Derecho al Olvido".
+- Frontend: `AuthContext` para gestión de sesión global.
+- Frontend: Páginas `LoginPage`, `RegisterPage` y `ProfilePage` con diseño premium Vanilla CSS.
+- Frontend: Rutas protegidas (`ProtectedRoute`) y persistencia de token en LocalStorage.
+- Documentación: Plan de pruebas completo y registro de evidencias para la tesis en `docs/gestion/pruebas/I2_IDENTIDAD_TESTS.md`.
+
+### Cambiado
+- Backend: Setup de `requirements.txt` fijando `bcrypt<4.0.0` y añadiendo `google-auth` + `slowapi`.
+- Frontend: Integración de `axios`, `lucide-react` y `framer-motion`.
+
+### Corregido (Post-QA)
+- Backend: Prevención de DoS limitando la longitud máxima de `password` a 50 caracteres (ADR-003).
+- Frontend: Interceptores de Axios añadidos para manejar silenciosamente la desconexión del backend y prevenir "Sesiones Fantasmas" con JWT expirados (ADR-004).
+
+---
+
 ## [2026-04-27] — Incremento 1: Fundación — Setup del Proyecto
 
 ### Añadido
@@ -17,13 +96,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 - `.gitignore`, `.env.example` (backend y frontend)
 - Repositorio Git inicializado
 
-### Cambiado
-- Setup local migrado de venv→Micromamba, npm→pnpm, PostgreSQL nativo→Podman Compose
-- `11_CONVENCIONES_DESARROLLO.md`: Instrucciones de setup actualizadas
-
-### Corregido
-- Bug en `config.py`: `CORS_ORIGINS` de `list[str]` a `str` para compatibilidad con `.env`
-
 ---
 
 ## [2026-04-27] — Setup Inicial: Documentación
@@ -35,24 +107,3 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 - Contexto y prompts para IA en `docs/ai/`
 
 ---
-
-<!--
-PLANTILLA PARA NUEVAS ENTRADAS:
-
-## [YYYY-MM-DD] — Incremento X: Título
-
-### Añadido
-- Nuevas funcionalidades o archivos creados
-
-### Cambiado
-- Modificaciones a funcionalidades existentes
-
-### Corregido
-- Bugs o issues arreglados
-
-### Eliminado
-- Funcionalidades o archivos removidos
-
-### Notas
-- Observaciones importantes o contexto adicional
--->

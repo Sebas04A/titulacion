@@ -20,6 +20,9 @@ env/
 # --- Infrastructure (Podman/Docker) ---
 infrastructure/data/
 
+# --- Dev script runtime (PIDs y logs temporales) ---
+.dev/
+
 # --- Entornos ---
 .env
 .env.local

@@ -17,6 +17,9 @@ La app funciona **offline** (guarda reportes sin conexión y los sincroniza auto
 | Storage | Supabase Storage (fotos) |
 | Auth | Supabase Auth + Google OAuth 2.0 |
 | Geocoding | Nominatim (OSM) |
+| Entornos Python | Micromamba |
+| Paquetes JS | pnpm |
+| Infraestructura | Podman Compose |
 
 ## Estructura del Código Fuente
 ```
@@ -40,7 +43,7 @@ proyecto/
 ```
 
 ## Estado Actual del Desarrollo
-**Incremento activo**: I2 — Identidad
+**Incremento activo**: I3 — Mapa Core
 Ver [ROADMAP.md](../gestion/ROADMAP.md) para el plan completo.
 
 ## Reglas Críticas (¡NO ignorar!)

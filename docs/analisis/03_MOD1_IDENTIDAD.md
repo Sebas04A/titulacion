@@ -102,8 +102,25 @@ Este módulo gestiona cómo el sistema reconoce y autoriza a los ciudadanos de Q
 
 ---
 
+## RF-1.8: Recuperación de Credenciales (Stateless)
+
+### Proceso de Olvidé mi Contraseña
+1. Usuario ingresa su correo en la vista de *Recuperar Contraseña*.
+2. El sistema verifica si el correo existe y si el usuario está registrado con el método "local" (no SSO).
+3. El sistema genera un JWT temporal (15 minutos) que incluye una firma parcial del hash de la contraseña actual del usuario.
+4. El backend imprime/envía el link de restablecimiento con el token.
+
+### Proceso de Restablecimiento
+1. El usuario hace clic en el link y el React Router extrae el token de los parámetros de búsqueda (Ej: `?token=abc...`).
+2. El usuario define una nueva contraseña válida (RF-1.1).
+3. El servidor recibe la petición, valida la firma (asegurándose de que el hash del usuario no haya cambiado desde que se emitió el token).
+4. El servidor cifra y guarda la nueva contraseña, auto-invalidando instantáneamente el token.
+
+---
+
 ## Historias de Usuario Relacionadas
 - **HU-01**: Registro Tradicional de Ciudadano
 - **HU-02**: Autenticación Federada (Google SSO)
 - **HU-03**: Navegación en Modo Invitado
 - **HU-04**: Cierre de Sesión Seguro
+- **HU-05**: Recuperación de Contraseña Olvidada

@@ -1,0 +1,123 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  transition: background-color var(--motion-base) var(--ease-out);
+}
+
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
+  /* Soporte para iPhone notch */
+  padding-top: env(safe-area-inset-top, 0px);
+  transition: background-color var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out);
+}
+
+.top-bar-content {
+  height: 64px;
+  max-width: var(--bp-xl);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-2);
+  margin-left: calc(var(--space-2) * -1);
+}
+
+.logo:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+.logo-icon {
+  font-size: var(--text-2xl);
+}
+
+.logo-text {
+  font-family: var(--font-display);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-lg);
+  color: var(--color-primary);
+  letter-spacing: -0.02em;
+}
+
+.profile-trigger {
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+  transition: transform var(--motion-fast) var(--ease-out);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-trigger:hover {
+  transform: scale(1.05);
+}
+
+.profile-trigger:active {
+  transform: scale(0.95);
+}
+
+.profile-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Layouts Especializados */
+
+/* Layout de Mapa: Ocupa todo el espacio restante, sin scroll en el shell */
+.layout-map {
+  overflow: hidden;
+}
+
+.layout-map .main-content {
+  height: calc(100dvh - 64px - env(safe-area-inset-top, 0px));
+  overflow: hidden;
+}
+
+/* Layout de Contenedor: Centrado y con scroll para formularios y listas */
+.layout-container .main-content {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 480px) {
+  .logo-text {
+    display: none;
+  }
+  
+  .top-bar-content {
+    height: 56px;
+  }
+}
+
+
