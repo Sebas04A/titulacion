@@ -3,7 +3,7 @@
 ## ¿Qué es esto?
 Esta carpeta contiene toda la documentación del proyecto organizada en 3 áreas. Su propósito es servir como **fuente única de verdad** para el desarrollo, tanto para humanos como para agentes de IA.
 
-> 📖 **¿Primera vez?** Lee este README y luego abre [WORKFLOW.md](./WORKFLOW.md) para el flujo de trabajo detallado paso a paso.
+> 📖 **¿Primera vez?** Lee este README y luego abre [WORKFLOW.md](WORKFLOW.md) para el flujo de trabajo detallado paso a paso.
 
 ---
 

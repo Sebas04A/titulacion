@@ -17,7 +17,7 @@ const AppShell = ({ children }) => {
   const location = useLocation();
 
   // Determinar si la vista actual requiere un layout de mapa (full-bleed)
-  const isMap = location.pathname === '/' || location.pathname === '/map';
+  const isMap = location.pathname === '/' || location.pathname === '/map' || location.pathname === '/mapa';
   
   // Páginas que no deben mostrar el AppShell (ej. login si se quiere full screen)
   const noShellPaths = ['/login', '/register', '/forgot-password', '/reset-password'];

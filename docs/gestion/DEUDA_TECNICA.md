@@ -10,7 +10,6 @@ Cada ítem tiene: de dónde viene, para cuándo está previsto, y qué hay que h
 
 | ID | Descripción | Diferido desde | Para | Archivo(s) afectado(s) |
 |----|-------------|---------------|------|------------------------|
-| DT-001 | Modal "Inicia sesión" al intentar crear un reporte sin estar autenticado | I2 | I3 (Mapa Core) | `frontend/src/pages/MapPage.jsx` — guard en el botón FAB de crear reporte |
 | DT-002 | Envío real de emails en recuperación de contraseña (SendGrid / AWS SES / Resend) | I2 | Post-MVP / producción | `backend/app/api/auth.py` — función `forgot_password`, líneas 172-178 |
 
 ---
@@ -46,4 +45,6 @@ if (!user) {
 
 ## Resueltos
 
-_(ninguno aún)_
+| ID | Fecha | Incremento | Descripción |
+|----|-------|------------|-------------|
+| DT-001 | 2026-05-07 | I3 | Implementado `LoginPrompt` y guard en el FAB de `MapPage`. |

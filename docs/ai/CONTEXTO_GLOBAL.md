@@ -11,7 +11,9 @@ La app funciona **offline** (guarda reportes sin conexión y los sincroniza auto
 | Capa | Tecnología |
 |------|-----------|
 | Frontend | React + Vite (PWA) |
-| Mapas | Leaflet.js + Turf.js (geofencing) |
+| Mapas | MapLibre GL JS + react-map-gl (render GPU/WebGL) |
+| Teselas base | Protomaps PMTiles auto-hospedadas (formato MVT, archivo único) — ver ADR-008 |
+| Geofencing | Turf.js client-side + PostGIS server-side (doble validación) |
 | Backend | FastAPI (Python) |
 | Base de datos | PostgreSQL + PostGIS |
 | Storage | Supabase Storage (fotos) |
@@ -43,8 +45,8 @@ proyecto/
 ```
 
 ## Estado Actual del Desarrollo
-**Incremento activo**: I3 — Mapa Core
-Ver [ROADMAP.md](../gestion/ROADMAP.md) para el plan completo.
+**Incremento activo**: I4 — Reportes
+Ver [ROADMAP.md](ROADMAP.md) para el plan completo.
 
 ## Reglas Críticas (¡NO ignorar!)
 1. **Geofencing**: Todo reporte DEBE estar dentro del polígono del DMQ. Validar en client (Turf.js) Y en server (PostGIS)

@@ -14,7 +14,7 @@ Quito carece de una plataforma unificada y accesible donde los ciudadanos puedan
 | # | Módulo | Descripción |
 |---|--------|-------------|
 | 1 | **Identidad y Acceso** | Registro, login (tradicional + Google SSO), JWT, RBAC, perfil de usuario |
-| 2 | **Core Geoespacial** | Mapa interactivo (Leaflet), GPS, geofencing DMQ, geocodificación inversa, clustering |
+| 2 | **Core Geoespacial** | Mapa interactivo con teselas vectoriales (MapLibre GL JS + Protomaps PMTiles), GPS, geofencing DMQ, geocodificación inversa, clustering |
 | 3 | **Reportes Ciudadanos** | Formulario de incidencias, captura de foto, validación espacial, ciclo de vida del reporte |
 | 4 | **Visualización de Datos** | Carga por bounding box, filtros multicriterio, heatmap, detalle expandido, dashboard personal |
 | 5 | **PWA y Resiliencia** | manifest.json, Service Worker, IndexedDB, Background Sync, optimización adaptativa |
@@ -33,13 +33,14 @@ Quito carece de una plataforma unificada y accesible donde los ciudadanos puedan
 | **Ciudadano** (autenticado) | Todo lo anterior + crear reportes, subir fotos, ver perfil/historial |
 
 ## Stack Tecnológico (Resumen)
-- **Frontend**: React + Vite (PWA) + Leaflet.js
+- **Frontend**: React + Vite (PWA) + MapLibre GL JS (teselas vectoriales)
+- **Teselas base**: Protomaps PMTiles auto-hospedadas (formato MVT)
 - **Backend**: FastAPI (Python)
 - **Base de datos**: PostgreSQL + PostGIS
 - **Almacenamiento**: Supabase Storage (fotos)
 - **Autenticación**: Supabase Auth + Google OAuth 2.0
 
-> Para detalles técnicos completos, ver [01_ARQUITECTURA.md](./01_ARQUITECTURA.md).
+> Para detalles técnicos completos, ver [01_ARQUITECTURA.md](01_ARQUITECTURA.md).
 
 ## Legislación Aplicable
 - **LOPDP** (Ley Orgánica de Protección de Datos Personales de Ecuador): Consentimiento explícito, derecho al olvido, tratamiento confidencial de datos personales.

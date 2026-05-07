@@ -5,7 +5,8 @@
 | Capa | Tecnología | Justificación |
 |------|-----------|---------------|
 | **Frontend** | React + Vite | SPA rápida, HMR, tree-shaking, soporte PWA nativo |
-| **Mapas** | Leaflet.js | Ligero, ideal para PWA, extensible (plugins clustering, heatmap) |
+| **Mapas** | MapLibre GL JS + react-map-gl | Render GPU/WebGL, teselas vectoriales, clustering nativo, heatmap nativo, estilos JSON intercambiables (light/dark). FOSS al 100% (ADR-008) |
+| **Teselas base** | Protomaps PMTiles (MVT) | Archivo único auto-hospedado (~30–40 MB recortado al DMQ); precache trivial en SW; sin dependencia de CDNs externos (LOPDP) |
 | **Geofencing** | Turf.js | Point-in-Polygon client-side sin dependencia de servidor |
 | **Backend** | FastAPI (Python) | Async, auto-documentación OpenAPI, rapidez de desarrollo |
 | **Base de datos** | PostgreSQL + PostGIS | Consultas espaciales nativas (`ST_MakeEnvelope`, `ST_Contains`) |
@@ -21,8 +22,9 @@ graph TB
         UI["UI Components"]
         SW["Service Worker"]
         IDB["IndexedDB"]
-        LF["Leaflet.js"]
+        ML["MapLibre GL JS"]
         TF["Turf.js"]
+        PMT["Protomaps PMTiles<br/>(estático, auto-hospedado)"]
     end
 
     subgraph Servidor["Backend (FastAPI)"]
@@ -38,12 +40,13 @@ graph TB
     end
 
     subgraph Externos["Servicios Externos"]
-        OSM["OpenStreetMap Tiles"]
         NOM["Nominatim API"]
         GOO["Google OAuth 2.0"]
     end
 
-    UI --> LF
+    UI --> ML
+    ML --> PMT
+    SW --> PMT
     UI --> SW
     SW --> IDB
     UI --> API
@@ -52,19 +55,19 @@ graph TB
     API --> VAL
     VAL --> PG
     API --> SB_S
-    LF --> OSM
     UI --> NOM
     SB_A --> GOO
 ```
 
 ## Flujo de Datos General
 
-1. **PWA** renderiza el mapa con tiles de OpenStreetMap
-2. Usuario interactúa → coordenadas validadas con **Turf.js** (geofencing client-side)
-3. Reporte enviado a **FastAPI** con JWT en header `Authorization: Bearer <token>`
-4. FastAPI valida nuevamente geofencing con **PostGIS** (`ST_Contains`)
-5. Foto subida a **Supabase Storage**, URL almacenada en PostgreSQL
-6. Consultas espaciales (`ST_MakeEnvelope`) devuelven reportes por bounding box
+1. **PWA** renderiza el mapa con **MapLibre GL JS** consumiendo teselas vectoriales (MVT) desde un archivo `quito.pmtiles` auto-hospedado en el propio dominio. El render se ejecuta en GPU vía WebGL.
+2. El Service Worker precachea `quito.pmtiles` íntegro en el evento `install`, garantizando funcionamiento offline del mapa base sin descargas adicionales (ver RF-5.2).
+3. Usuario interactúa → coordenadas validadas con **Turf.js** (geofencing client-side)
+4. Reporte enviado a **FastAPI** con JWT en header `Authorization: Bearer <token>`
+5. FastAPI valida nuevamente geofencing con **PostGIS** (`ST_Contains`)
+6. Foto subida a **Supabase Storage**, URL almacenada en PostgreSQL
+7. Consultas espaciales (`ST_MakeEnvelope`) devuelven reportes por bounding box
 
 ## Comunicación Frontend ↔ Backend
 

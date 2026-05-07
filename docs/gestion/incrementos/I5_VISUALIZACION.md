@@ -32,18 +32,19 @@ HU-11 | HU-12 | HU-13 | HU-14
 
 ### Frontend
 - [ ] Implementar carga por bounding box (RF-4.1)
-  - [ ] Evento `moveend` de Leaflet → enviar bounds
+  - [ ] Evento `moveend` de MapLibre GL JS → enviar bounds (`map.getBounds()`)
   - [ ] Debounce de 300ms para evitar exceso de peticiones
-  - [ ] Limpiar marcadores previos y renderizar nuevos
+  - [ ] Actualizar el `GeoJSONSource` con el nuevo conjunto de reportes (sin recrear capas)
 - [ ] Mejorar modal de detalle expandido (RF-4.2)
   - [ ] Zoom táctil en fotos
   - [ ] Tiempo transcurrido dinámico ("Hace 2 horas")
 - [ ] Implementar panel de filtros multicriterio (RF-4.3)
   - [ ] UI con chips/checkboxes
-  - [ ] Transición suave fade-in/fade-out al filtrar
+  - [ ] Filtrado vía `setFilter` de MapLibre sobre las capas (transición suave)
 - [ ] Implementar vista heatmap (RF-4.4) — Opcional
-  - [ ] Plugin Leaflet.heat
-  - [ ] Toggle marcadores ↔ heatmap
+  - [ ] Capa `heatmap` nativa de MapLibre GL JS (GLSL/GPU)
+  - [ ] Configuración con expressions de `heatmap-weight`, `heatmap-intensity`, `heatmap-radius`, `heatmap-opacity`
+  - [ ] Toggle marcadores ↔ heatmap mediante `setLayoutProperty('visibility', ...)`
 - [ ] Implementar botón compartir (RF-4.5)
   - [ ] Web Share API → menú nativo del celular
   - [ ] URL con ID del reporte (deep link)
@@ -59,6 +60,6 @@ HU-11 | HU-12 | HU-13 | HU-14
 - [ ] Heatmap muestra zonas de mayor densidad (si implementado)
 
 ## Notas de Implementación
-- Consultar: [06_MOD4_VISUALIZACION.md](../../analisis/06_MOD4_VISUALIZACION.md)
+- Consultar: [06_MOD4_VISUALIZACION.md](06_MOD4_VISUALIZACION.md) y [ADR-008](DECISIONES.md)
 - El debounce en `moveend` es crucial para no saturar el backend
-- El heatmap es opcional para MVP pero recomendado para la tesis
+- El heatmap es opcional para MVP pero recomendado para la tesis (capa nativa de MapLibre, sin plugins externos)

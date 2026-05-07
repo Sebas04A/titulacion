@@ -76,6 +76,8 @@ Estos colores están **definidos por la spec del módulo de reportes** y NO se c
 
 Decisión pendiente — registrar en `DECISIONES.md` cuando se tome (FASE 2). Recomendación inicial: **light por defecto**, dark opcional vía `prefers-color-scheme`. Razón: la app se usa en la calle, donde el modo claro es más legible bajo sol directo.
 
+> **Nota sobre el mapa**: el motor de mapas (MapLibre GL JS sobre Protomaps PMTiles, ver ADR-008) adopta automáticamente el estilo `light` o `dark` de `protomaps-themes-base` siguiendo al hook `useTheme`. No se aplican filtros CSS sobre el mapa: el cambio de tema se produce intercambiando el `mapStyle` JSON en runtime.
+
 ---
 
 ## 3. Tipografía
@@ -256,7 +258,7 @@ Viven en `frontend/src/components/UI/`. Cada uno consume tokens — **nunca** ha
 | `Loader` / `Spinner` | inline / pantalla completa | Inline en botones. |
 | `Skeleton` | para listas y cards | Mejor que spinners cuando hay layout conocido. |
 | `EmptyState` | con icono + copy + CTA | Para "Mi historial" sin reportes, etc. |
-| `MapPin` | por categoría, con cluster count | Ver `04_MOD2_GEOESPACIAL.md`. |
+| `MapPin` | por categoría, con cluster count | Implementado como `SymbolLayer` y `CircleLayer` de MapLibre GL JS (ver `04_MOD2_GEOESPACIAL.md` §RF-2.6). |
 
 ### Anatomía estándar de un componente
 

@@ -8,7 +8,8 @@ Gestiona la recuperación eficiente de datos desde el backend y su representaci�
 ## RF-4.1: Recuperación Dinámica por Área (Bounding Box)
 
 ### Especificación Técnica
-- Cada vez que el usuario mueva el mapa o cambie el zoom (evento `moveend` en Leaflet), la PWA envía las coordenadas de las 4 esquinas al backend
+- Cada vez que el usuario mueva el mapa o cambie el zoom (evento `moveend` de MapLibre GL JS, expuesto por react-map-gl), la PWA envía las coordenadas de las 4 esquinas al backend.
+- Las coordenadas se obtienen vía `map.getBounds()` que devuelve un `LngLatBounds` con `getNorth()`, `getSouth()`, `getEast()`, `getWest()`.
 - Backend ejecuta consulta espacial:
 
 ```sql
@@ -64,9 +65,10 @@ WHERE location && ST_MakeEnvelope(:west, :south, :east, :north, 4326)
 - Identifica visualmente qué sectores de Quito tienen mayor concentración de incidencias
 
 ### Especificación
-- Implementar con **Leaflet.heat** (plugin de capas de calor)
-- Densidad calculada según nivel de zoom
-- Toggle para alternar entre vista de marcadores y heatmap
+- Implementar con la capa **`heatmap` nativa de MapLibre GL JS** (renderizado GLSL en GPU). No se requieren plugins externos.
+- Configuración mediante propiedades del Style Spec: `heatmap-weight`, `heatmap-intensity`, `heatmap-radius` y `heatmap-opacity`, todas como expressions interpoladas por nivel de zoom.
+- Densidad calculada según nivel de zoom (zoom bajo → radio mayor; zoom alto → radio menor para que individuos no se fundan).
+- Toggle para alternar entre la capa de marcadores/clusters y la capa heatmap (control de visibilidad: `setLayoutProperty(layerId, 'visibility', 'visible' | 'none')`).
 
 ---
 

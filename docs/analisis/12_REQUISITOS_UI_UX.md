@@ -40,8 +40,9 @@ Todo diseño o componente que se cree en la PWA debe pasar por el siguiente chec
 - **Acceso Invitado**: Modal amigable si un invitado intenta crear un reporte, explicando el beneficio de registrarse con opción a login.
 
 ### Módulo 2: Core Geoespacial (El Mapa)
-- **Mapa como Protagonista**: La vista principal debe ser el mapa (OpenStreetMap/Leaflet), preferiblemente fullscreen (alto total en móviles).
-- **Geolocalización Inmediata**: Botón de "Mi Ubicación" muy accesible. 
+- **Mapa como Protagonista**: La vista principal debe ser el mapa (MapLibre GL JS sobre teselas vectoriales Protomaps PMTiles), preferiblemente fullscreen (alto total en móviles).
+- **Coherencia de tema**: el estilo del mapa (light/dark) sigue automáticamente al hook `useTheme` de la app, sin saltos visuales al alternar tema.
+- **Geolocalización Continua (estilo Waze)**: la app pide permiso de ubicación al abrir el mapa y mantiene el marcador del usuario actualizándose en vivo. Modo follow activo por defecto, configurable por el usuario.
 - **Pin Arrastrable (Drag & Drop)**: Interacción táctil natural para afinar el punto del reporte (marcadores tipo "pin drop"), apoyado por texto en UI indicando la dirección aproximada.
 
 ### Módulo 3: Reportes Ciudadanos

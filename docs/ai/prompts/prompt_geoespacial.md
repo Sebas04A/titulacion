@@ -14,15 +14,18 @@ Lee estos archivos antes de empezar:
 Implementar RF-2.1 a RF-2.7 siguiendo el checklist de `I3_MAPA_CORE.md`.
 
 ## Restricciones
-- Motor de mapas: **Leaflet.js** (no Google Maps, no Mapbox)
-- Tiles: **OpenStreetMap** (gratuito, sin API key)
-- Geofencing: **Turf.js** para Point-in-Polygon client-side
-- Geocodificación inversa: **Nominatim** (rate limit: 1 req/s, debounce)
-- Clustering: plugin **Leaflet.markercluster**
+- Motor de mapas: **MapLibre GL JS** vía wrapper `react-map-gl/maplibre` (no Leaflet, no Google Maps, no Mapbox propietario). Decisión registrada en **ADR-008**.
+- Teselas: **Protomaps PMTiles auto-hospedadas** (formato MVT) servidas desde `frontend/public/tiles/quito.pmtiles`. Registrar el protocolo `pmtiles://` con `pmtiles@4` antes de instanciar el `<Map>`.
+- Estilo del mapa: `protomaps-themes-base` con variantes `light`/`dark` enlazadas al hook `useTheme` (ADR-006).
+- Geofencing client-side: paquetes Turf modulares (`@turf/boolean-point-in-polygon`, `@turf/helpers`) — no el bundle completo.
+- Geocodificación inversa: **Nominatim** (rate limit: 1 req/s, debounce 800–1000 ms, `User-Agent: ReportesQuito/1.0 (tesis-uce)`)
+- Clustering: **nativo de MapLibre** (`GeoJSONSource` con `cluster: true`) renderizado como `CircleLayer` + `SymbolLayer`. No usar plugins externos.
+- GPS: `GeolocateControl` nativo de MapLibre con `trackUserLocation: true` (modo follow tipo Waze, auto-arranque al montar).
 - Zoom restringido: 10–18
-- Centro inicial: lat -0.1807, lng -78.4678 (Quito)
+- Centro inicial: `[-78.4678, -0.1807]` (orden MapLibre: `[lng, lat]`)
 - El polígono GeoJSON del DMQ debe estar en `public/data/dmq.geojson`
 
 ## Output Esperado
-- Frontend: `src/components/Map/MapView.jsx`, `src/components/Map/LocationMarker.jsx`, `src/components/Map/ClusterLayer.jsx`, `src/components/Map/FilterPanel.jsx`, `src/hooks/useGeolocation.js`, `src/utils/geofence.js`
-- Recurso: `public/data/dmq.geojson`
+- Frontend: `src/components/Map/BaseMap.jsx`, `src/components/Map/DmqLayer.jsx`, `src/components/Map/MarkersLayer.jsx`, `src/components/Map/PinDropMarker.jsx`, `src/components/Map/CategoryFilterPanel.jsx`, `src/components/Map/AddressDisplay.jsx`, `src/components/Map/ReportFab.jsx`, `src/hooks/useGeolocation.js`, `src/utils/geofence.js`, `src/services/geocodingService.js`, `src/context/MapContext.jsx`
+- Recursos: `public/tiles/quito.pmtiles`, `public/data/dmq.geojson`
+- Backend: migración Alembic `dmq_boundary`, `app/services/geofence_service.py`, endpoint `GET /api/geo/validate`

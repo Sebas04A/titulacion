@@ -1,6 +1,6 @@
 # Roadmap — Metodología Incremental
 
-## Estado Actual: `I3 — Mapa Core` 🔵
+## Estado Actual: `I4 — Reportes` 🔵
 
 ---
 
@@ -32,39 +32,39 @@ graph LR
 ### I1: Fundación ✅
 - **Objetivo**: Setup completo del proyecto, base de datos y estructura de carpetas
 - **Entregable**: Proyecto corriendo en local (frontend + backend + DB) sin funcionalidad
-- **Detalle**: [I1_FUNDACION.md](./incrementos/I1_FUNDACION.md)
+- **Detalle**: [I1_FUNDACION.md](I1_FUNDACION.md)
 
 ### I2: Identidad ✅
 - **Objetivo**: Registro, login, Google SSO, JWT, RBAC
 - **Módulo**: Módulo 1
 - **RFs**: RF-1.1 a RF-1.7
 - **HUs**: HU-01 a HU-04
-- **Detalle**: [I2_IDENTIDAD.md](./incrementos/I2_IDENTIDAD.md)
+- **Detalle**: [I2_IDENTIDAD.md](I2_IDENTIDAD.md)
 
-### I3: Mapa Core 🔵
+### I3: Mapa Core ✅
 - **Objetivo**: Mapa interactivo con GPS, geofencing y geocodificación
 - **Módulo**: Módulo 2
 - **RFs**: RF-2.1 a RF-2.7
 - **HUs**: HU-05 a HU-07
-- **Detalle**: [I3_MAPA_CORE.md](./incrementos/I3_MAPA_CORE.md)
+- **Detalle**: [I3_MAPA_CORE.md](I3_MAPA_CORE.md)
 
-### I4: Reportes ⚪
+### I4: Reportes 🔵
 - **Objetivo**: CRUD completo de reportes con foto y validación espacial
 - **Módulo**: Módulo 3
 - **RFs**: RF-3.1 a RF-3.6
 - **HUs**: HU-08 a HU-10
-- **Detalle**: [I4_REPORTES.md](./incrementos/I4_REPORTES.md)
+- **Detalle**: [I4_REPORTES.md](I4_REPORTES.md)
 
 ### I5: Visualización ⚪
 - **Objetivo**: Bounding box, filtros, heatmap, dashboard personal
 - **Módulo**: Módulo 4
 - **RFs**: RF-4.1 a RF-4.6
 - **HUs**: HU-11 a HU-14
-- **Detalle**: [I5_VISUALIZACION.md](./incrementos/I5_VISUALIZACION.md)
+- **Detalle**: [I5_VISUALIZACION.md](I5_VISUALIZACION.md)
 
 ### I6: PWA / Offline ⚪
 - **Objetivo**: Service Worker, IndexedDB, Background Sync, instalabilidad
 - **Módulo**: Módulo 5
 - **RFs**: RF-5.1 a RF-5.5
 - **HUs**: HU-15 a HU-17
-- **Detalle**: [I6_PWA_OFFLINE.md](./incrementos/I6_PWA_OFFLINE.md)
+- **Detalle**: [I6_PWA_OFFLINE.md](I6_PWA_OFFLINE.md)

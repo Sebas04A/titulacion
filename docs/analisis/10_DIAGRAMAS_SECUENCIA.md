@@ -89,20 +89,20 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant U as Usuario
-    participant LF as Leaflet.js
+    participant ML as MapLibre GL JS
     participant PWA as PWA (React)
     participant API as FastAPI
     participant PG as PostGIS
 
-    U->>LF: Mueve el mapa / cambia zoom
-    LF->>LF: Evento 'moveend' disparado
-    LF->>PWA: getBounds() → {north, south, east, west}
+    U->>ML: Mueve el mapa / cambia zoom
+    ML->>ML: Evento 'moveend' disparado
+    ML->>PWA: getBounds() → {north, south, east, west}
     PWA->>PWA: Debounce (300ms)
     PWA->>API: GET /api/reports?n=:north&s=:south&e=:east&w=:west
     API->>PG: SELECT * FROM reports WHERE location && ST_MakeEnvelope(:w, :s, :e, :n, 4326) AND estado = 'activo'
     PG-->>API: Array de reportes dentro del bounding box
     API-->>PWA: 200 OK {reports[]}
-    PWA->>LF: Limpiar marcadores anteriores
-    PWA->>LF: Renderizar nuevos marcadores (con clustering)
-    LF->>U: Mapa actualizado con reportes visibles
+    PWA->>ML: Actualizar GeoJSONSource (cluster: true)
+    ML->>ML: Re-render de capas Circle (clusters) + Symbol (individuales) en GPU
+    ML->>U: Mapa actualizado con reportes visibles
 ```

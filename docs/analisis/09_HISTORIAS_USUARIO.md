@@ -39,16 +39,18 @@
 ### HU-05: Renderizado del Mapa del DMQ
 - **Historia**: Como usuario de la app, quiero ver un mapa centrado en Quito al abrir la plataforma, para ubicarme rápidamente en mi entorno.
 - **Criterios de Aceptación**:
-  - [ ] Mapa carga tiles de OpenStreetMap a zoom inicial 12 (vista ciudad)
+  - [ ] Mapa carga teselas vectoriales (Protomaps PMTiles auto-hospedadas) renderizadas por MapLibre GL JS a zoom inicial 12 (vista ciudad)
+  - [ ] El estilo del mapa cambia automáticamente entre `light` y `dark` según el tema activo del sistema de diseño
   - [ ] Vista responsiva, alto total de pantalla en móviles
 - **RF**: RF-2.1
 
-### HU-06: Localización GPS en Tiempo Real
-- **Historia**: Como ciudadano en movimiento, quiero un botón para centrar el mapa en mi ubicación actual, para no buscar manualmente mi calle.
+### HU-06: Localización GPS Continua (modo follow tipo Waze)
+- **Historia**: Como ciudadano en movimiento, quiero ver mi ubicación actualizándose en el mapa desde que abro la app, igual que en Google Maps o Waze, para entender dónde estoy sin pulsar nada.
 - **Criterios de Aceptación**:
-  - [ ] App solicita `navigator.geolocation`
-  - [ ] Marcador azul intermitente indica posición actual
-  - [ ] Si niega permiso → "Permiso denegado. Puedes buscar tu ubicación manualmente"
+  - [ ] Al abrir el mapa, la app solicita automáticamente `navigator.geolocation` (no espera click del usuario)
+  - [ ] Marcador animado indica la posición actual y se actualiza en vivo conforme el usuario se mueve (`watchPosition`)
+  - [ ] Modo "follow": el mapa se recentra en cada nuevo fix mientras el usuario no haga pan manual; al panear sale de follow; al pulsar el control GPS regresa a follow
+  - [ ] Si niega permiso → banner persistente: "Activa la ubicación o coloca el pin manualmente"
 - **RF**: RF-2.2
 
 ### HU-07: Selección Manual de Coordenadas (Pin Drop)

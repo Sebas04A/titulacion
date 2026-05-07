@@ -37,8 +37,8 @@ I1: Fundación ✅  →  I2: Identidad ✅  →  I3: Mapa Core 🔵 (en curso)
 
 **Por qué no Next.js:** un servidor de renderizado (SSR) no aporta nada en una PWA mobile-first; al contrario, añade complejidad innecesaria.
 
-### Mapas — Leaflet.js + Turf.js
-**Leaflet** es la librería open-source de mapas más liviana y probada. Usa tiles de OpenStreetMap, sin costos de API. **Turf.js** lo uso para el geofencing: valido en el lado del cliente si las coordenadas del usuario caen dentro del polígono del DMQ antes de siquiera enviar la petición al servidor.
+### Mapas — MapLibre GL JS + Protomaps PMTiles + Turf.js
+**MapLibre GL JS** es el motor de mapas open-source elegido para renderizar el mapa con teselas vectoriales (formato MVT) en GPU vía WebGL. Es 100 % FOSS (fork open-source de Mapbox GL JS pre-paywall, gobernanza independiente). El proveedor de teselas es **Protomaps PMTiles**: un único archivo binario auto-hospedado (`quito.pmtiles`, ~30–40 MB recortado al DMQ) que reemplaza a la descarga dinámica de cientos de teselas raster. Esta decisión, registrada en **ADR-008**, tiene tres beneficios concretos: (1) precaching íntegro del mapa base en el Service Worker como un solo archivo, lo que simplifica el RF-5 (Offline); (2) render por GPU, fluido en dispositivos de gama media-baja; (3) cero peticiones a CDNs externas en runtime, lo que refuerza el cumplimiento LOPDP. **Turf.js** lo uso para el geofencing: valido en el lado del cliente si las coordenadas del usuario caen dentro del polígono del DMQ antes de siquiera enviar la petición al servidor.
 
 ### Backend — FastAPI (Python)
 **FastAPI** genera automáticamente la documentación OpenAPI (Swagger), es asíncrono nativamente y tiene validación de datos integrada con Pydantic. Para un MVP de tesis, la velocidad de desarrollo es crítica. También me permite demostrar Python como lenguaje de backend, que es parte del stack exigido.
@@ -156,17 +156,18 @@ La Ley Orgánica de Protección de Datos Personales de Ecuador es relevante porq
 
 | Incremento | Objetivo | Estado |
 |------------|----------|--------|
-| I3: Mapa Core | Leaflet + GPS + geofencing DMQ + clustering | 🔵 En curso |
+| I3: Mapa Core | MapLibre GL JS + PMTiles + GPS continuo + geofencing DMQ + clustering nativo | 🔵 En curso |
 | I4: Reportes | Formulario de incidencias + foto + validación espacial | ⚪ Pendiente |
 | I5: Visualización | Filtros, heatmap, dashboard personal | ⚪ Pendiente |
 | I6: PWA/Offline | Service Worker, IndexedDB, Background Sync | ⚪ Pendiente |
 
 ### En I3 (Mapa Core) implementaré:
-- Mapa de Leaflet.js con tiles de OpenStreetMap
-- Geolocalización GPS del usuario en tiempo real
+- Mapa con **teselas vectoriales** (MapLibre GL JS sobre Protomaps PMTiles auto-hospedadas), render GPU/WebGL — ver ADR-008
+- Geolocalización GPS **continua estilo Waze**: el marcador del usuario se actualiza en vivo desde que abre la app, con modo "follow" que recentra el mapa automáticamente
 - Geofencing: validar que el reporte esté dentro del polígono del DMQ (client con Turf.js + server con PostGIS)
 - Geocodificación inversa: convertir coordenadas GPS a nombre de calle/parroquia (Nominatim/OSM)
-- Clustering de marcadores para no saturar el mapa con cientos de pines
+- Clustering nativo de MapLibre para no saturar el mapa con cientos de pines (sin plugins externos)
+- Coherencia visual: el estilo del mapa (light/dark) sigue al hook `useTheme` ya implementado en I2
 
 ### Deuda técnica registrada
 - **DT-001**: Modal "Inicia sesión para reportar" diferido a I3 (depende del mapa)

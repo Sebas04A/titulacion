@@ -30,5 +30,6 @@ app.add_middleware(
 
 # Routers
 app.include_router(health.router, prefix="/api")
-from app.api import auth
+from app.api import auth, geo
 app.include_router(auth.router, prefix="/api")
+app.include_router(geo.router, prefix="/api/geo")

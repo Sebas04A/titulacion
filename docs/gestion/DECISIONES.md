@@ -203,3 +203,94 @@ Para garantizar la inclusión total (Pilar 2) y cumplir con la RNF-3.2 (WCAG 2.1
 - La aplicación cumple estrictamente con el estándar WCAG AA de contraste para textos e iconos informativos.
 - Se previenen problemas vestibulares en usuarios con sensibilidad visual al eliminar animaciones pesadas cuando es requerido.
 - La experiencia con lectores de pantalla y navegación por teclado (Tab) se mantiene coherente y segura en todas las vistas.
+
+---
+
+## ADR-008: Adopción de Teselas Vectoriales (MapLibre GL JS + Protomaps PMTiles)
+
+**Fecha**: 2026-04-29
+**Estado**: Aceptada (aprobada por el usuario)
+**Incremento**: I3 — Mapa Core
+**Reemplaza**: la mención original de "Leaflet.js + tiles raster de OpenStreetMap" presente en `01_ARQUITECTURA.md`, `04_MOD2_GEOESPACIAL.md`, `07_MOD5_PWA_OFFLINE.md`, `09_HISTORIAS_USUARIO.md` y `10_DIAGRAMAS_SECUENCIA.md`.
+
+### Contexto
+
+La especificación inicial del módulo geoespacial (Módulo 2) y del módulo PWA (Módulo 5) adoptaba Leaflet.js con teselas raster servidas desde OpenStreetMap. Esa decisión es funcional pero presenta tres limitaciones relevantes para los objetivos académicos y técnicos de la tesis:
+
+1. **Offline-first costoso**: cachear teselas raster en el Service Worker exige descargar cientos o miles de imágenes (una por cada combinación z/x/y dentro del DMQ y por cada nivel de zoom soportado). El consumo de almacenamiento es elevado y la estrategia de invalidación es frágil.
+2. **Render CPU**: Leaflet renderiza con DOM/canvas/SVG. En dispositivos de gama media-baja —mayoritarios en el contexto socioeconómico ecuatoriano— produce jank perceptible al hacer pan/zoom con muchos marcadores.
+3. **Customización visual limitada**: cambiar el tema del mapa (light/dark coherente con el sistema de diseño) requiere filtros CSS sobre las teselas raster, técnica frágil y de baja calidad visual.
+
+### Opciones Evaluadas
+
+1. **Mantener Leaflet + OSM raster (statu quo)**
+   - ✅ Simplicidad, ecosistema maduro de plugins, ya instalado.
+   - ❌ Las tres limitaciones descritas arriba.
+   - ❌ Caché offline pesada y compleja.
+
+2. **MapLibre GL JS + Protomaps PMTiles (auto-hospedadas)** ⭐ elegida
+   - ✅ Teselas vectoriales (Mapbox Vector Tile spec, MVT) renderizadas en GPU vía WebGL.
+   - ✅ Un único archivo `.pmtiles` (~30–40 MB recortado al DMQ) reemplaza miles de teselas raster: precaching trivial en el Service Worker (`precacheAndRoute`).
+   - ✅ Cero peticiones a CDNs externos durante el uso del mapa → refuerza cumplimiento LOPDP (no se delata IP del usuario en cada zoom).
+   - ✅ Estilos JSON intercambiables en runtime (`protomaps-themes-base` provee `light` y `dark` listos), lo que permite acoplar el tema del mapa al `useTheme` ya existente.
+   - ✅ MapLibre es 100% FOSS (fork open-source de Mapbox GL JS pre-licencia propietaria, gobernanza independiente). Sin riesgo legal.
+   - ❌ Bundle más pesado: MapLibre ≈ 200 KB gz vs Leaflet ≈ 40 KB gz. Mitigado al ser parte crítica de la app (no diferida).
+   - ❌ API distinta: clustering nativo de MapLibre vía `GeoJSONSource` con expressions del Style Spec (curva de aprendizaje real de ~1 día).
+
+3. **MapLibre GL JS + tiles vectoriales hospedados (OpenFreeMap / Stadia)**
+   - ✅ Sin generar PMTiles propio, sin self-host.
+   - ❌ Servicios jóvenes o con free-tier limitado; sin control de uptime.
+   - ❌ Offline complicado (vuelve a depender de cachear z/x/y individuales, perdiendo la ventaja principal).
+
+4. **Leaflet + `Leaflet.VectorGrid` (vector tiles dentro de Leaflet)**
+   - ✅ Cambio mínimo al stack.
+   - ❌ Render por canvas/SVG, no GPU → se pierde la mitad del beneficio académico.
+   - ❌ Académicamente débil: "uso vector tiles pero en un motor raster".
+
+### Decisión
+
+Se adopta **MapLibre GL JS + Protomaps PMTiles auto-hospedadas (Opción 2)**.
+
+El archivo `quito.pmtiles` se recorta del build diario público de Protomaps con `pmtiles extract` al bounding box de Pichincha/DMQ y se sirve estáticamente desde `frontend/public/tiles/quito.pmtiles`. La integración en MapLibre se realiza vía el wrapper `react-map-gl/maplibre` registrando el protocolo `pmtiles://` provisto por la librería `pmtiles@4`. Los estilos visuales se basan en `protomaps-themes-base` con variantes `light` y `dark` mapeadas al hook `useTheme` (ADR-006).
+
+### Justificación Académica
+
+Esta decisión refuerza tres pilares centrales del trabajo de tesis:
+
+1. **PWA offline-first cuantificable**: un único archivo PMTiles sustituye descargas dinámicas de N teselas raster, permitiendo precaching íntegro del mapa base en el evento `install` del Service Worker. Esto es un argumento medible y defendible en el RF-5 (Módulo PWA).
+2. **Privacidad y LOPDP**: al servir el mapa desde el propio dominio, se elimina la fuga de IPs del usuario hacia CDNs de teselas externas. Coherente con la postura LOPDP del proyecto.
+3. **Estándares modernos referenciables**: el formato MVT (especificación pública desde 2014, mantenida por Mapbox/MapLibre) y el contenedor PMTiles (Brandon Liu, 2022) tienen literatura técnica citable, fortaleciendo el marco teórico.
+
+### Consecuencias
+
+- **Stack frontend**: se reemplazan `leaflet`, `leaflet.markercluster` y `leaflet.heat` por `maplibre-gl@4`, `react-map-gl@7`, `pmtiles@4` y `protomaps-themes-base`. Turf.js se mantiene (geofencing client-side independiente del motor).
+- **Recursos**: se añade el archivo binario `frontend/public/tiles/quito.pmtiles` (~30–40 MB) al repositorio o, alternativamente, se documenta su procedimiento de generación en `infrastructure/`.
+- **Implementación I3**: las tareas de mapa, marcadores, clustering y pin drop se reescriben en términos de la API de MapLibre (sources/layers, no Markers de Leaflet). El comportamiento "follow user location" tipo Waze se obtiene de forma nativa con `GeolocateControl({ trackUserLocation: true })`.
+- **Implementación I5**: el heatmap se obtiene con `HeatmapLayer` nativo de MapLibre (GLSL, GPU) en lugar de `leaflet.heat`.
+- **Implementación I6**: el Service Worker precachea `quito.pmtiles` con `precacheAndRoute`. Estrategia significativamente más simple que cachear teselas raster bajo demanda con runtime caching.
+- **Backend**: sin cambios. Geofencing PostGIS (`ST_Contains`) y bounding box (`ST_MakeEnvelope`) son independientes del motor de render.
+- Cronograma: se estima un costo neto de ~2.5 días extra en I3 que se amortiza con ~0.5–1 día de ahorro en I6.
+- Documentación derivada: ver actualizaciones en `01_ARQUITECTURA.md`, `04_MOD2_GEOESPACIAL.md`, `06_MOD4_VISUALIZACION.md`, `07_MOD5_PWA_OFFLINE.md`, `09_HISTORIAS_USUARIO.md`, `10_DIAGRAMAS_SECUENCIA.md`, `12_REQUISITOS_UI_UX.md`, `13_SISTEMA_DISENO.md` e incrementos `I1`, `I3`, `I5`.
+
+---
+
+## ADR-009: Orquestación del Entorno con `dev.sh`
+
+**Fecha**: 2026-05-06
+**Estado**: Aceptada
+**Incremento**: I3
+
+### Contexto
+El flujo de desarrollo requiere levantar simultáneamente tres servicios con dependencias cruzadas (PostGIS en Podman, Backend en Micromamba y Frontend en Vite). Hacerlo manualmente en terminales separadas es propenso a errores de configuración de puertos y variables de entorno, especialmente durante pruebas de red y Port Forwarding.
+
+### Decisión
+Se creó un script bash centralizado (`dev.sh`) que:
+1.  Inicia la base de datos con `podman-compose`.
+2.  Inicia el backend usando el ejecutable de `micromamba` sin necesidad de activación manual previa del shell.
+3.  Inicia el frontend con el flag `--host` habilitado por defecto para facilitar pruebas en dispositivos móviles.
+4.  Gestiona PIDs y ofrece comandos de limpieza (`stop`) y visualización de logs unificados.
+
+### Consecuencias
+- Estandarización del proceso de arranque: `./dev.sh start`.
+- Eliminación de procesos "fantasma" que bloquean puertos (vía `kill_port` helper).
+- Mejora en la experiencia de depuración móvil al automatizar la exposición de red local.

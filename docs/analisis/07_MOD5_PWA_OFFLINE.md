@@ -38,6 +38,7 @@ Archivo `manifest.json`:
 
 | Tipo de recurso | Estrategia | Descripción |
 |-----------------|-----------|-------------|
+| **PMTiles del DMQ** (`quito.pmtiles`) | **Precache (install event)** | El archivo único de teselas vectoriales se descarga íntegro al instalar la PWA con `precacheAndRoute` de Workbox. Reemplaza la necesidad de cachear miles de teselas raster bajo demanda. |
 | HTML, CSS, JS, íconos | **Cache First** | Siempre desde caché, actualizar en background |
 | Reportes y datos del mapa | **Stale-while-revalidate** | Mostrar datos antiguos mientras se descargan nuevos |
 | Fotos de reportes | **Network First** | Intentar red primero, fallback a caché |
@@ -56,9 +57,9 @@ Archivo `manifest.json`:
 - Indicador visual discreto: `"Modo fuera de línea — Mostrando datos guardados"`
 
 ### Comportamiento
-- El mapa muestra reportes de IndexedDB cuando no hay red
-- Las tiles del mapa se cachean con el Service Worker
-- Las interacciones de lectura funcionan sin conexión
+- El mapa muestra reportes de IndexedDB cuando no hay red.
+- **El archivo PMTiles del DMQ se precachea íntegro en el evento `install` del Service Worker**, garantizando renderizado offline completo del mapa base sin descargas adicionales (ver ADR-008). Esto es funcionalmente superior al esquema raster, donde habría que cachear cientos de imágenes z/x/y bajo demanda.
+- Las interacciones de lectura (pan, zoom, filtros, detalle) funcionan sin conexión.
 
 ---
 
@@ -103,10 +104,11 @@ sequenceDiagram
 | Conexión normal | Carga completa con imágenes |
 
 ### Prioridad de Carga (sin importar red)
-1. Polígono GeoJSON del DMQ (geofencing debe funcionar localmente)
-2. App Shell (HTML, CSS, JS)
-3. Datos de reportes
-4. Imágenes de reportes
+1. **PMTiles del DMQ** (`quito.pmtiles`, ~30–40 MB) — precacheado en `install` para que el mapa base esté disponible incluso en la primera apertura offline tras instalar la PWA.
+2. Polígono GeoJSON del DMQ (geofencing debe funcionar localmente)
+3. App Shell (HTML, CSS, JS) y bundle de MapLibre GL JS
+4. Datos de reportes
+5. Imágenes de reportes
 
 ---
 

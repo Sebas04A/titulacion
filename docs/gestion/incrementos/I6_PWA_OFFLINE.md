@@ -66,7 +66,7 @@ HU-15 | HU-16 | HU-17
 - [ ] El usuario recibe notificación tras sincronización exitosa
 
 ## Notas de Implementación
-- Consultar: [07_MOD5_PWA_OFFLINE.md](../../analisis/07_MOD5_PWA_OFFLINE.md)
+- Consultar: [07_MOD5_PWA_OFFLINE.md](07_MOD5_PWA_OFFLINE.md)
 - Workbox (de Google) simplifica enormemente la gestión del Service Worker
 - Probar en Chrome DevTools > Application > Service Workers
 - Simular offline con DevTools > Network > Offline

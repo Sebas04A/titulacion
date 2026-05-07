@@ -11,7 +11,7 @@ Establecer la base técnica del proyecto: estructura de carpetas, configuración
 ### Frontend
 - [x] Inicializar proyecto React + Vite con `npx create-vite`
 - [x] Configurar estructura de carpetas (`components/`, `pages/`, `hooks/`, `services/`, `utils/`, `context/`)
-- [x] Instalar dependencias base: `react-router-dom`, `leaflet`, `axios` (via pnpm)
+- [x] Instalar dependencias base: `react-router-dom`, `leaflet`, `axios` (via pnpm) — _nota: la dependencia `leaflet` queda obsoleta tras ADR-008 y será reemplazada por `maplibre-gl` + `react-map-gl` + `pmtiles` + `protomaps-themes-base` en I3._
 - [x] Configurar `.env.example` con variables mínimas
 - [x] Crear página placeholder (App Shell básico)
 - [x] Verificar que `pnpm run dev` funcione

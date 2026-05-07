@@ -48,8 +48,9 @@ Con esto ya sabes:
 11. Listar la estructura actual del proyecto: `ls -la` en la raíz, `frontend/` y `backend/`
 12. Si hay archivos relevantes al módulo que vas a tocar, léelos para entender qué ya existe
 13. Verificar que el entorno funciona:
-    - Frontend: `cd frontend && npm run dev` (verificar que compila)
-    - Backend: `cd backend && uvicorn app.main:app --reload` (verificar que arranca)
+    - Frontend: `cd frontend && pnpm dev` (verificar que compila)
+    - Backend: `micromamba activate reportes-quito && cd backend && uvicorn app.main:app --reload` (verificar que arranca)
+    - Infra (BD): `cd infrastructure && podman-compose up -d` si el contenedor `reportes_quito_db` no está corriendo
     - Si alguno falla, arréglalo primero
 
 ## FASE 3: Implementar
@@ -69,7 +70,7 @@ Con esto ya sabes:
 
 ### ✅ NO pedir confirmación para:
 - Crear archivos nuevos según la estructura de carpetas definida
-- Instalar dependencias ya mencionadas en las specs (Leaflet, Turf.js, axios, etc.)
+- Instalar dependencias ya mencionadas en las specs (MapLibre GL JS, react-map-gl, Turf.js, axios, etc.) con `pnpm add` en frontend o `micromamba install` / `pip` en backend
 - Escribir código que sigue directamente la especificación
 - Arreglar errores de compilación o linting
 - Tareas rutinarias de configuración (ESLint, .env, gitignore)
@@ -125,7 +126,8 @@ Con esto ya sabes:
 
 ### Si tocaste Backend:
 ```bash
-# Verificar que arranca sin errores
+# Activar entorno y verificar que arranca sin errores
+micromamba activate reportes-quito
 cd backend && uvicorn app.main:app --reload
 
 # Probar endpoints con curl (ajustar datos según el endpoint)
@@ -146,7 +148,7 @@ curl -X POST http://localhost:8000/api/{endpoint_protegido}
 ### Si tocaste Frontend:
 ```bash
 # Verificar que compila sin errores
-cd frontend && npm run dev
+cd frontend && pnpm dev
 
 # Verificar que no hay errores en la consola del navegador
 # Abrir http://localhost:5173 y revisar la consola
@@ -154,14 +156,20 @@ cd frontend && npm run dev
 
 ### Si tocaste Base de Datos:
 ```bash
+# La BD corre en el contenedor Podman `reportes_quito_db` (ver infrastructure/docker-compose.yml)
+
+# Si creaste/modificaste una migración: aplicarla con Alembic
+micromamba activate reportes-quito
+cd backend && alembic upgrade head
+
 # Verificar que las tablas existen
-psql -d $DATABASE_URL -c "\dt"
+podman exec -it reportes_quito_db psql -U dev_user -d reportes_quito -c "\dt"
 
 # Verificar extensión PostGIS
-psql -d $DATABASE_URL -c "SELECT PostGIS_Full_Version();"
+podman exec -it reportes_quito_db psql -U dev_user -d reportes_quito -c "SELECT PostGIS_Full_Version();"
 
 # Verificar que las consultas espaciales funcionan
-psql -d $DATABASE_URL -c "SELECT ST_AsText(ST_MakePoint(-78.4678, -0.1807));"
+podman exec -it reportes_quito_db psql -U dev_user -d reportes_quito -c "SELECT ST_AsText(ST_MakePoint(-78.4678, -0.1807));"
 ```
 
 ### Si tocaste Geofencing:

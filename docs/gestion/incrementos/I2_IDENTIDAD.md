@@ -68,6 +68,6 @@ HU-01 | HU-02 | HU-03 | HU-04
 - [x] Cierre de sesión limpia el estado completamente
 
 ## Notas de Implementación
-- Consultar: [03_MOD1_IDENTIDAD.md](../../analisis/03_MOD1_IDENTIDAD.md)
+- Consultar: [03_MOD1_IDENTIDAD.md](03_MOD1_IDENTIDAD.md)
 - Sanitizar todos los inputs (XSS, SQL Injection)
 - No revelar si es error de email o contraseña en login

@@ -54,6 +54,7 @@ function App() {
               <Routes>
                 {/* Rutas Públicas */}
                 <Route path="/" element={<MapPage />} />
+                <Route path="/mapa" element={<MapPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />

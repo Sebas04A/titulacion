@@ -8,7 +8,7 @@ status: durable
 
 > Léelo cada vez que vayas a tocar código bajo `frontend/src/` (cualquier `.jsx`, `.css`, `index.html`, `main.jsx`, `App.jsx`, etc.).
 >
-> Este documento solo contiene lo **práctico y recurrente**. La spec de tokens, paleta, tipografía y componentes vive en [`../analisis/13_SISTEMA_DISENO.md`](../analisis/13_SISTEMA_DISENO.md). No la dupliques aquí.
+> Este documento solo contiene lo **práctico y recurrente**. La spec de tokens, paleta, tipografía y componentes vive en [`../analisis/13_SISTEMA_DISENO.md`](13_SISTEMA_DISENO.md). No la dupliques aquí.
 
 ---
 
@@ -16,9 +16,9 @@ status: durable
 
 | Archivo | Para qué |
 |---------|----------|
-| [`../analisis/12_REQUISITOS_UI_UX.md`](../analisis/12_REQUISITOS_UI_UX.md) | 4 pilares (Empatía, Inclusión, Urgencia, Confiabilidad) y reglas globales (mobile-first, 3 taps, contraste, feedback ≥3 s) |
-| [`../analisis/13_SISTEMA_DISENO.md`](../analisis/13_SISTEMA_DISENO.md) | **Fuente única** de tokens, paleta, tipografía, voz, catálogo de componentes, a11y, anti-patrones |
-| [`../analisis/11_CONVENCIONES_DESARROLLO.md`](../analisis/11_CONVENCIONES_DESARROLLO.md) | Estructura de carpetas, naming, commits |
+| [`../analisis/12_REQUISITOS_UI_UX.md`](12_REQUISITOS_UI_UX.md) | 4 pilares (Empatía, Inclusión, Urgencia, Confiabilidad) y reglas globales (mobile-first, 3 taps, contraste, feedback ≥3 s) |
+| [`../analisis/13_SISTEMA_DISENO.md`](13_SISTEMA_DISENO.md) | **Fuente única** de tokens, paleta, tipografía, voz, catálogo de componentes, a11y, anti-patrones |
+| [`../analisis/11_CONVENCIONES_DESARROLLO.md`](11_CONVENCIONES_DESARROLLO.md) | Estructura de carpetas, naming, commits |
 | [`../../.agent/workflows/desarrollo.md`](../../.agent/workflows/desarrollo.md) — sección "Sub-flujo UI" | Reglas no negociables y checkpoints |
 
 Si están tibios en caché de la sesión, no los re-leas.

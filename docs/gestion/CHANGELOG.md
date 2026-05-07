@@ -3,6 +3,81 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
+## [2026-05-07] — Incremento 3: Mapa Core — Finalizado
+
+### Añadido
+- Marcadores y Clustering (RF-2.6): Implementado clustering nativo de MapLibre con interpolación de color/radio y popups de información.
+- Fixture de reportes: Creado `reports.fixture.json` con 30 puntos para validación visual.
+- Filtrado por categoría (RF-2.7): Creado `CategoryFilter` con chips multi-select sincronizados con `MapContext`.
+- Backend PostGIS: Creada tabla `dmq_boundary` y cargado polígono oficial mediante script `load_dmq_boundary.py`.
+- Validación Servidor: Implementado `geofence_service.py` y endpoint `GET /api/geo/validate` para doble validación.
+- Deuda Técnica (DT-001): Implementado `LoginPrompt` (BottomSheet) y guard de autenticación en el FAB de creación de reportes.
+
+### Cambiado
+- `MapPage.jsx`: Integrada lógica de doble validación (cliente + servidor) al intentar continuar un reporte.
+- `BaseMap.jsx`: Limpieza de overlays para centralizar la gestión de UI en la página.
+
+---
+
+## [2026-05-06] — Incremento 3: Mapa Core — Recursos Previos
+
+### Añadido
+- Generación de teselas vectoriales: Descarga y recorte del mapa base de Quito usando `pmtiles extract` guardado en `frontend/public/tiles/quito.pmtiles`.
+- Archivo GeoJSON del polígono oficial del DMQ simplificado y guardado en `frontend/public/data/dmq.geojson`.
+- Íconos SVG por categoría (Seguridad, Movilidad, Eventos, Infraestructura) creados en `frontend/src/components/Map/icons/`.
+- Documentación del procedimiento de generación de PMTiles en `infrastructure/README.md`.
+- Instalación de dependencias base de MapLibre y PMTiles (`maplibre-gl`, `react-map-gl`, `pmtiles`, `protomaps-themes-base`), retirando la antigua dependencia de `leaflet`.
+- CSS global de MapLibre importado y protocolo `pmtiles://` registrado exitosamente en el bootstrap de la app (`main.jsx`).
+- Implementación de `BaseMap.jsx` con integración nativa de MapLibre + PMTiles.
+- Refactor de `MapPage.jsx` para servir el mapa en pantalla completa.
+- Configuración de tema dinámico `light`/`dark` para el mapa base sincronizado con `useTheme`.
+- Añadida capa visual del límite del DMQ mediante `GeoJSONSource` y capas de relleno/línea.
+- Implementada adquisición continua de coordenadas (GPS) con `GeolocateControl`.
+- Añadido modo follow automático al cargar el mapa (auto-trigger).
+- Manejo de errores de geolocalización con banner de advertencia (`Banner` UI component).
+- Implementado geofencing client-side con Turf.js y utilidad `isInsideDMQ`.
+- Creado `MapContext` para gestión global de estado geoespacial y validación de límites.
+- Añadido indicador visual de validación de zona ("Dentro de Quito" / "Fuera del DMQ").
+- Implementada estrategia de "pin central fijo" con seguimiento automático de coordenadas.
+- Restricción de movimiento: el mapa revierte automáticamente su posición si el usuario intenta centrarlo fuera del DMQ, con feedback vía Toast.
+- Añadido botón de acción placeholder bloqueado dinámicamente según la ubicación.
+- Geocodificación inversa (RF-2.5): Implementado `geocodingService.js` con Nominatim, incluyendo política de User-Agent y caché LRU (100 entradas).
+- Hook `useReverseGeocode` con debounce de 1 segundo para optimizar peticiones a la API.
+- Creado componente `AddressDisplay` con edición manual de dirección para corrección de precisión.
+- Gestión del entorno: Creado script `dev.sh` para orquestar de forma segura el ciclo de vida de la DB (Podman), Backend (Micromamba) y Frontend (pnpm), facilitando las pruebas de red y port forwarding.
+
+---
+
+## [2026-04-29] — Incremento 3 (preparación): Migración a Teselas Vectoriales
+
+### Cambiado
+- **ADR-008** registrado en `docs/gestion/DECISIONES.md`: adopción de **MapLibre GL JS + Protomaps PMTiles** auto-hospedadas en reemplazo del par "Leaflet.js + tiles raster de OpenStreetMap" originalmente especificado. Justificación: PWA offline-first cuantificable (precache de un solo archivo `quito.pmtiles` vs N teselas raster), render GPU/WebGL para dispositivos de gama media-baja, cumplimiento LOPDP reforzado (sin CDNs externas), y coherencia con el sistema de diseño (estilo `light`/`dark` enlazado a `useTheme`).
+- Documentación de análisis alineada con ADR-008:
+  - `00_VISION_GENERAL.md`: stack actualizado a MapLibre + PMTiles.
+  - `01_ARQUITECTURA.md`: tabla de stack, diagrama Mermaid y flujo de datos reescritos.
+  - `04_MOD2_GEOESPACIAL.md`: RF-2.1 reescrito con motor MapLibre, formato MVT, Protomaps PMTiles, estilo `protomaps-themes-base` y registro del protocolo `pmtiles://`. RF-2.2 redefinido como GPS continuo modo follow tipo Waze (`GeolocateControl` con `trackUserLocation: true`). RF-2.6 migrado a clustering nativo de MapLibre (`GeoJSONSource` con `cluster: true`).
+  - `06_MOD4_VISUALIZACION.md`: bounding box vía `moveend`/`getBounds()` de MapLibre; heatmap migrado a la capa `heatmap` nativa GLSL.
+  - `07_MOD5_PWA_OFFLINE.md`: precache íntegro de `quito.pmtiles` añadido a las estrategias de caché y a la prioridad de carga.
+  - `09_HISTORIAS_USUARIO.md`: HU-05 actualizada (teselas vectoriales) y HU-06 reformulada como "Localización GPS Continua (modo follow tipo Waze)".
+  - `10_DIAGRAMAS_SECUENCIA.md`: Proceso 3 reescrito en términos de MapLibre y `GeoJSONSource`.
+  - `12_REQUISITOS_UI_UX.md`: módulo 2 alineado con MapLibre + tema dinámico + GPS continuo.
+  - `13_SISTEMA_DISENO.md`: nota sobre estilo del mapa enlazado al hook `useTheme`; descripción de `MapPin` actualizada a capas MapLibre.
+- Documentación de gestión:
+  - `incrementos/I1_FUNDACION.md`: nota sobre obsolescencia de la dependencia `leaflet` instalada en I1.
+  - `incrementos/I3_MAPA_CORE.md`: reescritura completa de tareas técnicas, recursos previos (incluyendo generación de `quito.pmtiles`), criterios de aceptación, y resolución de DT-001 incorporada.
+  - `incrementos/I5_VISUALIZACION.md`: bounding box y heatmap reescritos con la API de MapLibre.
+- Documentación de agentes IA:
+  - `ai/CONTEXTO_GLOBAL.md`: stack actualizado.
+  - `ai/prompts/prompt_geoespacial.md`: restricciones y outputs reescritos para MapLibre + PMTiles.
+  - `ai/prompts/prompt_visualizacion.md`: heatmap migrado a la capa nativa de MapLibre.
+- Workflow y presentación:
+  - `WORKFLOW.md`: checklist geoespacial y troubleshooting actualizados.
+  - `PRESENTACION_AVANCES.md`: sección de stack y sección de I3 alineadas con la nueva decisión.
+
+### Notas
+- No se ha tocado código fuente todavía: la implementación se realizará en I3 sobre la base aquí documentada.
+- La dependencia `leaflet` queda en `package.json` como obsoleta; se retirará al iniciar I3.
+
 ---
 
 ## [2026-04-28] — Incremento 2: QA Post-Cierre — Bugs de Auth y UX

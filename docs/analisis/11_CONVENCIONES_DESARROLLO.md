@@ -121,7 +121,7 @@ style(ui): ajustar contraste WCAG en botones
 
 ## Variables de Entorno
 
-Ver detalle completo en [01_ARQUITECTURA.md](./01_ARQUITECTURA.md#variables-de-entorno-requeridas).
+Ver detalle completo en [01_ARQUITECTURA.md](01_ARQUITECTURA.md#variables-de-entorno-requeridas).
 
 ---
 

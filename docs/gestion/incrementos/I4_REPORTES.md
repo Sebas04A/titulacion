@@ -66,6 +66,6 @@ HU-08 | HU-09 | HU-10
 - [ ] Un invitado no puede acceder al formulario (redirige a login)
 
 ## Notas de Implementación
-- Consultar: [05_MOD3_REPORTES.md](../../analisis/05_MOD3_REPORTES.md)
+- Consultar: [05_MOD3_REPORTES.md](05_MOD3_REPORTES.md)
 - La compresión de imagen es **crítica** para usabilidad en redes móviles ecuatorianas
 - Doble validación de geofencing (client + server) es de seguridad

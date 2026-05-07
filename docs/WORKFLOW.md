@@ -122,10 +122,11 @@ curl -X POST http://localhost:8000/api/reports \
 - [ ] **Estados de error**: Mensaje amigable si la API falla
 
 #### Geoespacial (Módulos 2-4)
-- [ ] **Mapa carga**: Tiles de OSM visibles, centrado en Quito
-- [ ] **GPS**: Probar con y sin permiso de ubicación
-- [ ] **Geofencing**: Probar punto dentro del DMQ ✅ y fuera ❌
-- [ ] **Clustering**: Verificar con >50 marcadores cercanos
+- [ ] **Mapa carga**: Teselas vectoriales de `quito.pmtiles` visibles, centrado en Quito (MapLibre GL JS, ver ADR-008)
+- [ ] **Tema del mapa**: alternar tema light/dark del sistema cambia el `mapStyle` sin recargar
+- [ ] **GPS continuo**: al abrir el mapa el marcador aparece y se actualiza en vivo; modo follow funciona como Waze
+- [ ] **Geofencing**: Probar punto dentro del DMQ ✅ y fuera ❌ (client Turf + server PostGIS)
+- [ ] **Clustering**: Verificar con >50 marcadores cercanos (clustering nativo de MapLibre)
 
 #### PWA (Módulo 5)
 - [ ] **Offline**: Chrome DevTools → Network → Offline → app carga
@@ -138,7 +139,7 @@ curl -X POST http://localhost:8000/api/reports \
 open http://localhost:8000/docs
 
 # Frontend: modo desarrollo
-npm run dev
+pnpm dev
 # Abrir Chrome DevTools (F12)
 # Console: verificar 0 errores rojos
 # Network: verificar que las llamadas API funcionan
@@ -170,11 +171,13 @@ npm run dev
 | Módulo | Error Frecuente | Solución |
 |--------|----------------|----------|
 | Auth | `401 Unauthorized` inesperado | Verificar JWT no expirado, header correcto |
-| Mapa | Tiles no cargan | Verificar URL de OSM, CORS del servidor de tiles |
-| Geofencing | Falso positivo/negativo | Verificar SRID 4326, orden lat/lng correcto |
+| Mapa | PMTiles no cargan | Verificar (1) protocolo `pmtiles://` registrado con `maplibregl.addProtocol`, (2) ruta `/tiles/quito.pmtiles` accesible vía `pnpm dev`, (3) tamaño del archivo razonable (>10 MB), (4) que `mapStyle` referencia `pmtiles:///tiles/quito.pmtiles` |
+| Mapa | Coordenadas invertidas | MapLibre usa `[lng, lat]` (no `[lat, lng]` como Leaflet); revisar utilidades compartidas |
+| Geofencing | Falso positivo/negativo | Verificar SRID 4326, orden lat/lng correcto en Turf vs orden lng/lat en MapLibre |
 | Reportes | Foto muy grande | Verificar compresión client-side antes de enviar |
 | PostGIS | `unknown SRID` | Ejecutar `SELECT PostGIS_Full_Version()`, verificar extensión |
 | PWA | SW no se registra | HTTPS required en producción (OK en localhost) |
+| PWA | PMTiles no se precachea | Verificar `precacheAndRoute` en el SW incluye `/tiles/quito.pmtiles`; revisar tamaño y cuota de Cache Storage |
 
 ### 4.3 Cuándo pedir ayuda a la IA
 Dale al agente este contexto cuando debuggues:

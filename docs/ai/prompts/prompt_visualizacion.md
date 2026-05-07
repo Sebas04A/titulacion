@@ -14,15 +14,15 @@ Lee estos archivos antes de empezar:
 Implementar RF-4.1 a RF-4.6 siguiendo el checklist de `I5_VISUALIZACION.md`.
 
 ## Restricciones
-- Bounding box: usar evento `moveend` de Leaflet + **debounce 300ms**
+- Bounding box: usar evento `moveend` de MapLibre GL JS (vía react-map-gl) + **debounce 300ms**. Obtener bounds con `map.getBounds()`.
 - Backend: consulta `ST_MakeEnvelope` en PostGIS, respuesta **≤2s**
 - Filtros por: categoría (múltiple), temporalidad (24h/1sem/hist), tipo (negativa/positiva)
-- Transición suave fade-in/fade-out al filtrar marcadores
+- Aplicar filtros con `setFilter` sobre las capas (no recrear capas ni recargar datos cuando solo cambian filtros locales)
 - Web Share API para compartir (no copiar al clipboard)
 - Deep link: URL con ID de reporte que abre directamente la ficha
-- Heatmap: plugin **Leaflet.heat** (opcional pero recomendado)
+- Heatmap: capa **`heatmap` nativa de MapLibre** (GLSL/GPU). No plugins externos. Toggle vía `setLayoutProperty('visibility', ...)`.
 - "Mis Reportes": solo usuario autenticado, cronológico
 
 ## Output Esperado
 - Backend: Modificar `app/api/reports.py` para soportar query params de bounding box y filtros
-- Frontend: `src/components/Map/BoundingBoxLoader.jsx`, `src/components/Filters/FilterPanel.jsx`, `src/components/Report/ShareButton.jsx`, `src/pages/MyReportsPage.jsx`
+- Frontend: `src/components/Map/BoundingBoxLoader.jsx`, `src/components/Map/HeatmapLayer.jsx`, `src/components/Filters/FilterPanel.jsx`, `src/components/Report/ShareButton.jsx`, `src/pages/MyReportsPage.jsx`

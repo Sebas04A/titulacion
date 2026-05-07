@@ -50,3 +50,16 @@
 .chip--cat-eventos.chip--active { background-color: var(--cat-eventos); border-color: var(--cat-eventos); color: white; }
 .chip--cat-ferias.chip--active { background-color: var(--cat-ferias); border-color: var(--cat-ferias); color: white; }
 .chip--cat-limpieza.chip--active { background-color: var(--cat-limpieza); border-color: var(--cat-limpieza); color: white; }
+
+/* Variantes de estado */
+.chip--success {
+  background-color: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-on-primary);
+}
+
+.chip--danger {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-on-primary);
+}
