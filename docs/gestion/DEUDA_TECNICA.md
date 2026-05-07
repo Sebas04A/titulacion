@@ -11,10 +11,54 @@ Cada ítem tiene: de dónde viene, para cuándo está previsto, y qué hay que h
 | ID | Descripción | Diferido desde | Para | Archivo(s) afectado(s) |
 |----|-------------|---------------|------|------------------------|
 | DT-002 | Envío real de emails en recuperación de contraseña (SendGrid / AWS SES / Resend) | I2 | Post-MVP / producción | `backend/app/api/auth.py` — función `forgot_password`, líneas 172-178 |
+| DT-003 | Conectar botón "Ver detalles" del popup del mapa | I3 | I4 | `frontend/src/components/Map/ReportsLayer.jsx` |
+| DT-004 | Mejoras generales de UI/UX en el mapa base | I3 | Post-MVP | Varios (tokens, sombras, contrastes, etc.) |
+| DT-005 | Interacción "Mantener presionado" (Long Press) para marcar posición | I3 | I4 / Post-MVP | `frontend/src/components/Map/BaseMap.jsx` |
+| DT-006 | Estandarización y definición final de categorías | I3 | I4 | Varios (mocks, backend, iconos) |
 
 ---
 
 ## Detalle
+
+### DT-006 — Estandarización y definición final de categorías
+
+**Contexto**: Se han usado categorías variadas en mocks y tokens (seguridad, movilidad, infraestructura, eventos, ferias, limpieza). Es necesario definir el catálogo oficial y unificarlo.
+
+**Por qué se difirió**: En I3 el objetivo era probar la visualización; el CRUD de categorías formales se maneja desde I4 (Backend) y administración.
+
+**Qué hacer en I4**: Crear el catálogo definitivo en la base de datos y asegurarse de que el frontend y los SVGs correspondan a esa lista exacta.
+
+---
+
+### DT-005 — Interacción "Mantener presionado" para marcar posición
+
+**Contexto**: Actualmente la posición se marca con una cruz fija en el centro de la pantalla al mover el mapa. Una interacción más nativa en dispositivos móviles es mantener el dedo presionado (Long Press / contextmenu) para que aparezca un marcador en ese lugar exacto.
+
+**Por qué se difirió**: El requerimiento de `I3_MAPA_CORE.md` pedía priorizar un centro fijo por simplicidad. 
+
+**Qué hacer**: Escuchar el evento `contextmenu` o touch prolongado en MapLibre y actualizar `selectedCoords` con esas coordenadas.
+
+---
+
+### DT-004 — Mejoras generales de UI
+
+**Contexto**: Continuar refinando el aspecto visual, micro-interacciones, animaciones y consistencia del mapa con el sistema de diseño.
+
+**Por qué se difirió**: Las funcionalidades core (GPS, Geofencing, Clustering) tomaron precedencia en I3.
+
+**Qué hacer**: Revisión heurística y ajustes finos (espaciados, tamaños de fuente adicionales, bordes).
+
+---
+
+### DT-003 — Conectar botón "Ver detalles" del popup
+
+**Contexto**: El popup de los marcadores individuales tiene un botón visual "Ver detalles", pero no realiza ninguna acción.
+
+**Por qué se difirió**: La pantalla de detalle completo del reporte no existe hasta el Incremento 4.
+
+**Qué hacer en I4**: Enlazar el botón a la ruta `/reporte/:id` para ver el detalle completo con foto, comentarios y estado.
+
+---
 
 ### DT-001 — Modal "Inicia sesión" al intentar crear reporte
 
