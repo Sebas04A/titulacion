@@ -3,6 +3,20 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
+## [2026-05-12] — Rediseño de Pines y Popup del Mapa
+
+### Añadido
+- **Pines HTML individuales**: Los reportes en el mapa ahora se muestran como pines tipo gota (`ReportsLayer.jsx`) con color por categoría, sombra CSS y animación de caída al aparecer. Reemplaza los iconos SVG planos cargados como capa `symbol` GL.
+- **`PinMarker` memoizado**: Componente definido a nivel de módulo con `React.memo` para evitar re-renders innecesarios al panear el mapa. Usa props primitivos (`id`, `category`, `onClick`) para que la comparación superficial sea efectiva.
+- **`syncPins()` con capa `unclustered-query`**: Nueva capa GL invisible (circle, opacity 0) que permite consultar los pines visibles con `queryRenderedFeatures`, siguiendo el mismo patrón que los clusters.
+- **Popup enriquecido**: Añade barra de acento coloreada por categoría, descripción truncada a 2 líneas y timestamp relativo (ej. "Hace 3 días") usando `formatRelativeDate` sin librerías.
+- **Botón de cierre con `IconButton`** del sistema de diseño.
+
+### Cambiado
+- Capa `unclustered-point` ahora tiene `icon-opacity: 0` (invisible pero mantenida para compatibilidad con `BaseMap.jsx` — `interactiveLayerIds`).
+- Popup: badge de categoría ahora usa clases CSS modificadoras (`popup-category-badge--{category}`) con `color-mix()` para el fondo, eliminando inline styles con sufijos hex.
+- `reports-map.css`: corregidos todos los tokens CSS incorrectos (`--motion-duration-fast` → `--motion-fast`, `--spacing-md` → `--space-4`, `--font-family-base` → `--font-sans`, `--color-text-soft` → `--color-text-muted`, etc.).
+
 ## [2026-05-08] — Refactor Wizard de Reportes
 - **Nuevo Flujo Multi-Pasos (Wizard)**: Refactorizado `ReportForm.jsx` en 4 etapas (Categoría, Evidencia, Detalles, Confirmación) para reducir la carga cognitiva y mejorar la velocidad de uso.
 - **Flexibilidad en Evidencia**: Se eliminó la obligatoriedad de la fotografía (RF-3.3). Ahora es opcional, permitiendo reportar situaciones urgentes de forma instantánea.

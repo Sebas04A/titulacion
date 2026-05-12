@@ -1,84 +1,76 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Source, Layer, useMap as useMapGL, Popup, Marker } from 'react-map-gl/maplibre';
+import { X } from 'lucide-react';
 import { useMap } from '../../context/MapContext';
-import reportService from '../../services/reportService';
-
-// Import raw SVG strings using Vite's ?raw suffix
-import seguridadSvg from './icons/seguridad.svg?raw';
-import movilidadSvg from './icons/movilidad.svg?raw';
-import eventosSvg from './icons/eventos.svg?raw';
-import infraestructuraSvg from './icons/infraestructura.svg?raw';
+import IconButton from '../UI/IconButton/IconButton';
+import useReportsLoader from '../../hooks/useReportsLoader';
 import '../../styles/components/reports-map.css';
 
-const rawIcons = {
-  seguridad: seguridadSvg,
-  movilidad: movilidadSvg,
-  eventos: eventosSvg,
-  infraestructura: infraestructuraSvg
-};
+// Fecha relativa sin librería externa
+function formatRelativeDate(isoString) {
+  if (!isoString) return null;
+  const diffMs = Date.now() - new Date(isoString).getTime();
+  const mins  = Math.floor(diffMs / 60_000);
+  const hours = Math.floor(diffMs / 3_600_000);
+  const days  = Math.floor(diffMs / 86_400_000);
+  if (mins  < 1)  return 'Justo ahora';
+  if (mins  < 60) return `Hace ${mins} min`;
+  if (hours < 24) return `Hace ${hours} h`;
+  if (days  < 30) return `Hace ${days} día${days > 1 ? 's' : ''}`;
+  return new Date(isoString).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
+}
 
-import useReportsLoader from '../../hooks/useReportsLoader';
+// Definido FUERA de ReportsLayer para que React.memo sea efectivo
+const PinMarker = React.memo(({ id, category, onClick }) => (
+  <div
+    className="pin-marker"
+    role="button"
+    tabIndex={0}
+    aria-label={`Reporte de ${category}`}
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick(id);
+    }}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.stopPropagation();
+        onClick(id);
+      }
+    }}
+  >
+    <svg viewBox="0 0 24 32" width="32" height="42" className="pin-marker__svg" aria-hidden="true">
+      <path
+        className={`pin-marker__body pin-marker__body--${category}`}
+        d="M12 2 A10 10 0 0 1 22 12 C22 19 12 30 12 30 C12 30 2 19 2 12 A10 10 0 0 1 12 2 Z"
+      />
+      <circle cx="12" cy="12" r="5" className="pin-marker__dot" />
+    </svg>
+  </div>
+));
 
 const ReportsLayer = () => {
   const { current: map } = useMapGL();
   const { filters } = useMap();
   const [popupInfo, setPopupInfo] = useState(null);
   const [renderedClusters, setRenderedClusters] = useState([]);
-  
-  const { reportsData, isLoading } = useReportsLoader(filters);
+  const [renderedPins, setRenderedPins] = useState([]);
 
-  // Memoizar los datos para evitar re-renders innecesarios en Source
+  const { reportsData } = useReportsLoader(filters);
+
   const filteredData = React.useMemo(() => reportsData, [reportsData]);
+
+  const handlePinClick = useCallback((id) => {
+    const feature = renderedPins.find(f => f.properties.id === id);
+    if (!feature) return;
+    setPopupInfo({
+      longitude: feature.geometry.coordinates[0],
+      latitude: feature.geometry.coordinates[1],
+      ...feature.properties
+    });
+  }, [renderedPins]);
 
   useEffect(() => {
     if (!map) return;
-
-    // Load icons...
-    const loadIcons = () => {
-      for (const [category, svgString] of Object.entries(rawIcons)) {
-        if (!map.hasImage(category)) {
-          const img = new Image(32, 32);
-          img.onload = () => {
-            if (!map.hasImage(category)) {
-              map.addImage(category, img);
-            }
-          };
-          img.onerror = (err) => {
-            console.error(`Error loading SVG for ${category}:`, err);
-          };
-          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
-        }
-      }
-    };
-
-    if (map.isStyleLoaded()) {
-      loadIcons();
-    } else {
-      map.once('style.load', loadIcons);
-    }
-    
-    const onImageMissing = (e) => {
-      if (rawIcons[e.id]) loadIcons();
-    };
-    
-    map.on('styleimagemissing', onImageMissing);
-
-    const handleMarkerClickEvent = (evt) => {
-      const e = evt.detail;
-      const features = e.features;
-      if (!features || !features.length) return;
-
-      const pointFeature = features.find(f => f.layer.id === 'unclustered-point');
-      if (pointFeature) {
-        setPopupInfo({
-          longitude: pointFeature.geometry.coordinates[0],
-          latitude: pointFeature.geometry.coordinates[1],
-          ...pointFeature.properties
-        });
-      }
-    };
-
-    window.addEventListener('map:marker-click', handleMarkerClickEvent);
 
     const handleMouseEnter = () => { map.getCanvas().style.cursor = 'pointer'; };
     const handleMouseLeave = () => { map.getCanvas().style.cursor = ''; };
@@ -87,44 +79,53 @@ const ReportsLayer = () => {
     const syncClusters = () => {
       if (!map.getLayer('clusters-query')) return;
       const features = map.queryRenderedFeatures({ layers: ['clusters-query'] });
-      
-      // MapLibre puede devolver el mismo cluster varias veces si cruza tiles
       const uniqueMap = new Map();
       features.forEach(f => {
         const id = f.properties.cluster_id;
         if (!uniqueMap.has(id)) uniqueMap.set(id, f);
       });
-      
       setRenderedClusters(Array.from(uniqueMap.values()));
+    };
+
+    // Sync unclustered pins from the hidden layer to React state
+    const syncPins = () => {
+      if (!map.getLayer('unclustered-query')) return;
+      const features = map.queryRenderedFeatures({ layers: ['unclustered-query'] });
+      const uniqueMap = new Map();
+      features.forEach(f => {
+        const id = f.properties.id;
+        if (!uniqueMap.has(id)) uniqueMap.set(id, f);
+      });
+      setRenderedPins(Array.from(uniqueMap.values()));
     };
 
     map.on('move', syncClusters);
     map.on('zoom', syncClusters);
-    map.on('idle', syncClusters); // Final sync when map is stable
-    
+    map.on('idle', syncClusters);
+
+    map.on('move', syncPins);
+    map.on('zoom', syncPins);
+    map.on('idle', syncPins);
+
     map.on('mouseenter', 'clusters-query', handleMouseEnter);
     map.on('mouseleave', 'clusters-query', handleMouseLeave);
-    map.on('mouseenter', 'unclustered-point', handleMouseEnter);
-    map.on('mouseleave', 'unclustered-point', handleMouseLeave);
 
     return () => {
-      map.off('styleimagemissing', onImageMissing);
-      window.removeEventListener('map:marker-click', handleMarkerClickEvent);
       map.off('move', syncClusters);
       map.off('zoom', syncClusters);
       map.off('idle', syncClusters);
+      map.off('move', syncPins);
+      map.off('zoom', syncPins);
+      map.off('idle', syncPins);
       map.off('mouseenter', 'clusters-query', handleMouseEnter);
       map.off('mouseleave', 'clusters-query', handleMouseLeave);
-      map.off('mouseenter', 'unclustered-point', handleMouseEnter);
-      map.off('mouseleave', 'unclustered-point', handleMouseLeave);
     };
   }, [map]);
 
   // Componente para el cluster tipo Pie Chart (SVG)
   const ClusterMarker = ({ feature }) => {
     const { point_count, seg_count, mov_count, evt_count, inf_count } = feature.properties;
-    
-    // Colores desde tokens.css (Data Aura)
+
     const colors = {
       seg: 'var(--cat-seguridad)',
       mov: 'var(--cat-movilidad)',
@@ -140,7 +141,6 @@ const ReportsLayer = () => {
       { count: inf_count || 0, color: colors.inf }
     ].filter(d => d.count > 0);
 
-    // Fallback si no hay conteos
     if (data.length === 0) data.push({ count: total, color: 'var(--color-primary)' });
 
     let cumulativePercent = 0;
@@ -151,12 +151,12 @@ const ReportsLayer = () => {
     };
 
     return (
-      <div 
+      <div
         className="cluster-marker-container"
         role="button"
         aria-label={`Grupo de ${total} reportes. Contiene: ${seg_count || 0} seguridad, ${mov_count || 0} movilidad, ${evt_count || 0} eventos, ${inf_count || 0} infraestructura.`}
         onClick={(e) => {
-          e.stopPropagation(); // IMPORTANTE: Evita que el clic llegue al mapa y ponga un pin
+          e.stopPropagation();
           map.easeTo({
             center: feature.geometry.coordinates,
             zoom: map.getZoom() + 2.5,
@@ -167,7 +167,7 @@ const ReportsLayer = () => {
       >
         <svg viewBox="-1.2 -1.2 2.4 2.4" width="60" height="60" className="cluster-svg">
           <circle cx="0" cy="0" r="0.9" className="cluster-bg-ring" />
-          
+
           {data.map((slice, i) => {
             const [startX, startY] = getCoordinatesForPercent(cumulativePercent);
             cumulativePercent += slice.count / total;
@@ -178,16 +178,13 @@ const ReportsLayer = () => {
               `A 1 1 0 ${largeArcFlag} 1 ${endX} ${endY}`,
               `L 0 0`,
             ].join(' ');
-            
+
             return <path key={i} d={pathData} fill={slice.color} stroke="var(--color-bg)" strokeWidth="0.02" />;
           })}
 
           <circle cx="0" cy="0" r="0.72" className="cluster-inner-circle" />
-          
-          <text 
-            x="0" y="0.25" 
-            className="cluster-text"
-          >
+
+          <text x="0" y="0.25" className="cluster-text">
             {total}
           </text>
         </svg>
@@ -195,28 +192,7 @@ const ReportsLayer = () => {
     );
   };
 
-
-
-
-
-
-
-
-  const clusterCountLayer = {
-    id: 'cluster-count',
-    type: 'symbol',
-    source: 'reports',
-    filter: ['has', 'point_count'],
-    layout: {
-      'text-field': '{point_count}',
-      'text-font': ['Noto Sans Regular'],
-      'text-size': 14
-    },
-    paint: {
-      'text-color': '#ffffff'
-    }
-  };
-
+  // La capa symbol invisible mantiene la capa 'unclustered-point' requerida por BaseMap.jsx
   const unclusteredPointLayer = {
     id: 'unclustered-point',
     type: 'symbol',
@@ -226,16 +202,10 @@ const ReportsLayer = () => {
       'icon-image': ['get', 'category'],
       'icon-size': 1.0,
       'icon-allow-overlap': true,
-      'icon-offset': [0, -10] // Elevar un poco el icono
+    },
+    paint: {
+      'icon-opacity': 0
     }
-  };
-
-  // Mapeo de colores para los badges en el popup
-  const categoryColors = {
-    seguridad: 'var(--color-danger)',
-    movilidad: 'var(--color-info)',
-    eventos: 'var(--color-success)',
-    infraestructura: 'var(--color-warning)'
   };
 
   return (
@@ -254,7 +224,7 @@ const ReportsLayer = () => {
           'inf_count': ['+', ['case', ['==', ['get', 'category'], 'infraestructura'], 1, 0]]
         }}
       >
-        {/* Capa invisible para poder consultar los clusters desde React */}
+        {/* Capa invisible para consultar clusters desde React */}
         <Layer
           id="clusters-query"
           type="circle"
@@ -262,11 +232,21 @@ const ReportsLayer = () => {
           filter={['has', 'point_count']}
           paint={{ 'circle-opacity': 0 }}
         />
-        
+
+        {/* Capa invisible para consultar pines individuales desde React */}
+        <Layer
+          id="unclustered-query"
+          type="circle"
+          source="reports"
+          filter={['!', ['has', 'point_count']]}
+          paint={{ 'circle-opacity': 0, 'circle-radius': 1 }}
+        />
+
+        {/* Capa symbol invisible — requerida por BaseMap.jsx (interactiveLayerIds) */}
         <Layer {...unclusteredPointLayer} />
       </Source>
 
-      {/* Renderizado de los Cluster Markers (HTML Pie Charts) */}
+      {/* Clusters (Pie Charts HTML) */}
       {renderedClusters.map(feature => (
         <Marker
           key={feature.properties.cluster_id}
@@ -277,6 +257,21 @@ const ReportsLayer = () => {
         </Marker>
       ))}
 
+      {/* Pines individuales (HTML Markers) */}
+      {renderedPins.map(feature => (
+        <Marker
+          key={feature.properties.id}
+          longitude={feature.geometry.coordinates[0]}
+          latitude={feature.geometry.coordinates[1]}
+          anchor="bottom"
+        >
+          <PinMarker
+            id={feature.properties.id}
+            category={feature.properties.category}
+            onClick={handlePinClick}
+          />
+        </Marker>
+      ))}
 
       {popupInfo && (
         <Popup
@@ -290,23 +285,24 @@ const ReportsLayer = () => {
           className="premium-popup"
         >
           <div className="popup-container">
-            {/* Botón de cerrar personalizado */}
-            <button 
+            {/* Barra de acento de color por categoría */}
+            <div
+              className={`popup-accent-bar popup-accent-bar--${popupInfo.category}`}
+              aria-hidden="true"
+            />
+
+            {/* Botón de cerrar */}
+            <IconButton
+              ariaLabel="Cerrar"
+              variant="ghost"
+              size="sm"
+              icon={<X size={14} />}
               onClick={() => setPopupInfo(null)}
               className="popup-close-button"
-              aria-label="Cerrar"
-            >
-              ✕
-            </button>
+            />
 
-            {/* Badge de Categoría */}
-            <div 
-              className="popup-category-badge"
-              style={{
-                backgroundColor: `${categoryColors[popupInfo.category] || 'var(--color-primary)'}15`,
-                color: categoryColors[popupInfo.category] || 'var(--color-primary)'
-              }}
-            >
+            {/* Badge de categoría */}
+            <div className={`popup-category-badge popup-category-badge--${popupInfo.category}`}>
               {popupInfo.category}
             </div>
 
@@ -315,12 +311,26 @@ const ReportsLayer = () => {
               {popupInfo.title}
             </h3>
 
-            {/* Botón de acción para ver detalle */}
-            <button 
+            {/* Descripción truncada a 2 líneas */}
+            {popupInfo.description && (
+              <p className="popup-description">
+                {popupInfo.description}
+              </p>
+            )}
+
+            {/* Timestamp relativo */}
+            {popupInfo.fecha_reporte && (
+              <time className="popup-timestamp" dateTime={popupInfo.fecha_reporte}>
+                {formatRelativeDate(popupInfo.fecha_reporte)}
+              </time>
+            )}
+
+            {/* Botón de acción */}
+            <button
               className="popup-action-button"
               onClick={() => {
-                window.dispatchEvent(new CustomEvent('map:show-detail', { 
-                  detail: { id: popupInfo.id } 
+                window.dispatchEvent(new CustomEvent('map:show-detail', {
+                  detail: { id: popupInfo.id }
                 }));
                 setPopupInfo(null);
               }}
