@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Button from '../../components/UI/Button/Button';
-import IconButton from '../../components/UI/Button/IconButton';
+import IconButton from '../../components/UI/IconButton/IconButton';
 import Input from '../../components/UI/Input/Input';
 import FormField from '../../components/UI/FormField/FormField';
 import Banner from '../../components/UI/Banner/Banner';

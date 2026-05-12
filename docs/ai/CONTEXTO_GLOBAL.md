@@ -45,12 +45,12 @@ proyecto/
 ```
 
 ## Estado Actual del Desarrollo
-**Incremento activo**: I4 — Reportes
+**Incremento activo**: I6 — PWA / Offline
 Ver [ROADMAP.md](ROADMAP.md) para el plan completo.
 
 ## Reglas Críticas (¡NO ignorar!)
 1. **Geofencing**: Todo reporte DEBE estar dentro del polígono del DMQ. Validar en client (Turf.js) Y en server (PostGIS)
-2. **Foto obligatoria**: No se permiten reportes sin foto
+2. **Foto opcional**: Se recomienda adjuntar foto, pero no bloquea el reporte.
 3. **Compresión**: Fotos DEBEN comprimirse a ≤500KB antes de subir
 4. **Auth**: Solo ciudadanos autenticados pueden crear reportes. Invitados solo ven
 5. **LOPDP**: Consentimiento explícito, derecho al olvido

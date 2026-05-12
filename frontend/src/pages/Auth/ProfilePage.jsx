@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import AuthLayout from '../../components/Auth/AuthLayout';
-import { LogOut, Trash2, ArrowLeft, MapPin, Sun, Moon } from 'lucide-react';
+import { LogOut, Trash2, ArrowLeft, MapPin, Sun, Moon, FileText } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
 import Button from '../../components/UI/Button/Button';
 import Avatar from '../../components/UI/Avatar/Avatar';
@@ -48,6 +48,11 @@ const ProfilePage = () => {
           <p className="profile-email">
             {user?.email}
           </p>
+          {user?.sector_residencia && (
+            <div className="profile-sector">
+              <MapPin size={14} /> {user.sector_residencia}
+            </div>
+          )}
           <div className="profile-role-badge">
             Rol: {user?.rol}
           </div>
@@ -85,18 +90,15 @@ const ProfilePage = () => {
 
         <hr className="divider" />
 
-        <div className="profile-section">
-          <h3 className="section-title">Mis Reportes</h3>
-          <EmptyState 
-            icon={<MapPin size={48} />}
-            title="¡Hola vecino! Aún no tienes reportes"
-            description="Aquí aparecerán los incidentes que reportes para ayudar a la comunidad."
-            action={
-              <Button variant="secondary" size="sm" onClick={() => navigate('/')}>
-                Explorar el mapa
-              </Button>
-            }
-          />
+        <div className="profile-section stack">
+          <Button
+            variant="outline"
+            fullWidth
+            leftIcon={<FileText size={18} />}
+            onClick={() => navigate('/mis-reportes')}
+          >
+            Ver mis reportes
+          </Button>
         </div>
 
         <div className="auth-footer">

@@ -5,8 +5,10 @@ import MapPage from './pages/MapPage'
 import LoginPage from './pages/Auth/LoginPage'
 import RegisterPage from './pages/Auth/RegisterPage'
 import ProfilePage from './pages/Auth/ProfilePage'
+import MyReportsPage from './pages/MyReportsPage'
 import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage'
 import ResetPasswordPage from './pages/Auth/ResetPasswordPage'
+import ReportDeepLink from './pages/ReportDeepLink'
 import ProtectedRoute from './components/UI/ProtectedRoute'
 import { ToastProvider } from './components/UI/Toast/ToastProvider'
 import UIPreview from './pages/Dev/UIPreview'
@@ -59,6 +61,7 @@ function App() {
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/reporte/:id" element={<ReportDeepLink />} />
                 
                 {/* Rutas de Desarrollo */}
                 {import.meta.env.DEV && (
@@ -68,6 +71,7 @@ function App() {
                 {/* Rutas Protegidas */}
                 <Route element={<ProtectedRoute />}>
                   <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/mis-reportes" element={<MyReportsPage />} />
                 </Route>
               </Routes>
             </AppShell>

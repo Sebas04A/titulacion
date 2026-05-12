@@ -348,3 +348,23 @@ except (ValueError, AttributeError):
 **Verificación del fix:** REC-03 y REC-07 pasan correctamente tras la corrección.
 
 ---
+---
+
+## Ejecución de Pruebas: QA de Refinamiento [2026-05-08]
+
+| ID | Caso de Prueba | Resultado | Evidencia / Notas |
+|----|----------------|-----------|-------------------|
+| REF-01 | Visualización de Sector en Perfil | ✅ PASÓ | Se muestra con icono `MapPin` y color primario. |
+| REF-02 | Integridad de API (`UserOut`) | ✅ PASÓ | Script `scratch_test_schema.py` confirmó inclusión del campo. |
+| REF-03 | Robustez ante Nulos | ✅ PASÓ | El componente no renderiza el div si `sector_residencia` es null. |
+
+### Detalle REF-02: Integridad de API
+**Comando:**
+```bash
+/home/sebas/Apps/micromamba/micromamba run -n reportes-quito python scratch_test_schema.py
+```
+**Resultado:**
+```text
+JSON generado: {"id":"...","nombre":"Juan Pérez","email":"...","sector_residencia":"Iñaquito",...}
+✅ Todas las pruebas de esquema pasaron.
+```

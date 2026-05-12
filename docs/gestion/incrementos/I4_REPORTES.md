@@ -19,51 +19,49 @@ HU-08 | HU-09 | HU-10
 ## Tareas Técnicas
 
 ### Backend
-- [ ] Implementar endpoint `POST /api/reports` (RF-3.1, RF-3.4, RF-3.5)
-  - [ ] Requiere JWT (ciudadano autenticado)
-  - [ ] Recibir: categoría, título, descripción, coordenadas, foto
-  - [ ] Validar geofencing server-side con PostGIS `ST_Contains`
-  - [ ] Subir foto a Supabase Storage
-  - [ ] Insertar en tabla `reports` con `GEOMETRY(POINT, 4326)`
-  - [ ] Retornar reporte creado con 201
-- [ ] Implementar endpoint `GET /api/reports/{id}` (RF-3.6)
-  - [ ] Retornar reporte completo con categoría y URL de foto
-- [ ] Implementar endpoint `DELETE /api/reports/{id}`
-  - [ ] Solo el autor puede eliminar su propio reporte
-- [ ] Validación de esquemas Pydantic
-  - [ ] `titulo`: min 10, max 280 chars
-  - [ ] `category_id`: debe existir en la tabla
-  - [ ] `location`: coordenadas válidas
+- [x] Implementar endpoint `POST /api/reports` (RF-3.1, RF-3.4, RF-3.5)
+  - [x] Requiere JWT (ciudadano autenticado)
+  - [x] Recibir: categoría, título, descripción, coordenadas, foto
+  - [x] Validar geofencing server-side con PostGIS `ST_Contains`
+  - [x] Subir foto a Supabase Storage
+  - [x] Insertar en tabla `reports` con `GEOMETRY(POINT, 4326)`
+  - [x] Retornar reporte creado con 201
+- [x] Implementar endpoint `GET /api/reports/geojson` (RF-3.5)
+- [ ] Implementar endpoint `GET /api/reports/{id}` (RF-3.6 - Diferido a I5 para vista de detalle completa)
+- [ ] Implementar endpoint `DELETE /api/reports/{id}` (Diferido a mantenimiento)
+- [x] Validación de esquemas Pydantic
+  - [x] `titulo`: min 10, max 280 chars
+  - [x] `category_id`: debe existir en la tabla
+  - [x] `location`: coordenadas válidas
 
 ### Frontend
-- [ ] Crear componente de formulario de reporte (RF-3.1)
-  - [ ] Selector de categoría con chips/dropdown (coloreados)
-  - [ ] Campo de título/descripción (280 chars, contador)
-  - [ ] Integrar coordenadas del mapa (automático)
-- [ ] Implementar captura de foto (RF-3.3)
-  - [ ] Input con `accept="image/*;capture=camera"`
-  - [ ] Compresión client-side: max 1080px ancho, WebP/JPEG 70%, ≤500KB
-  - [ ] Preview de la imagen antes de enviar
-- [ ] Validación de geofencing antes de enviar (RF-3.4)
-  - [ ] Usar Turf.js (ya implementado en I3)
-  - [ ] Si fuera del DMQ → alerta roja, botón desactivado
-- [ ] Post-envío
-  - [ ] Toast verde: "Reporte enviado exitosamente"
-  - [ ] Limpiar formulario
-  - [ ] Nuevo marcador aparece en el mapa
-- [ ] Implementar ficha de detalle del reporte (RF-3.6)
-  - [ ] Bottom Sheet (mobile) o sidebar (desktop)
-  - [ ] Cabecera: ícono categoría + tiempo transcurrido
-  - [ ] Cuerpo: foto + descripción
-  - [ ] Footer: dirección + botón compartir
+- [x] Crear componente de formulario de reporte (RF-3.1)
+  - [x] Selector de categoría con chips/dropdown (coloreados)
+  - [x] Campo de título/descripción (280 chars, contador)
+  - [x] Integrar coordenadas del mapa (automático)
+- [x] Implementar captura de foto (RF-3.3)
+  - [x] Input con `accept="image/*;capture=camera"`
+  - [x] Compresión client-side: max 1080px ancho, WebP/JPEG 70%, ≤500KB
+  - [x] Preview de la imagen antes de enviar
+- [x] Validación de geofencing antes de enviar (RF-3.4)
+  - [x] Usar Turf.js (ya implementado en I3)
+  - [x] Si fuera del DMQ → alerta roja, botón desactivado
+- [x] Post-envío
+  - [x] Toast verde: "Reporte enviado exitosamente"
+  - [x] Limpiar formulario
+  - [x] Nuevo marcador aparece en el mapa
+- [x] Implementar ficha de detalle del reporte (RF-3.6)
+  - [x] Popup premium integrado en el mapa (Popup.jsx)
+  - [x] Cabecera: ícono categoría + título
+  - [x] Falso botón de acción para ver detalle (preparando para I5)
 
 ## Criterios de Aceptación
-- [ ] Un ciudadano puede crear un reporte completo (categoría + foto + ubicación)
-- [ ] La foto se comprime a ≤500KB antes de subir
-- [ ] Reportes fuera del DMQ son rechazados (client + server)
-- [ ] El reporte aparece en el mapa inmediatamente después de crear
-- [ ] Al tocar un marcador se abre la ficha de detalle
-- [ ] Un invitado no puede acceder al formulario (redirige a login)
+- [x] Un ciudadano puede crear un reporte completo (categoría + foto + ubicación)
+- [x] La foto se comprime a ≤500KB antes de subir
+- [x] Reportes fuera del DMQ son rechazados (client + server)
+- [x] El reporte aparece en el mapa inmediatamente después de crear
+- [x] Al tocar un marcador se abre la ficha de detalle (Popup)
+- [x] Un invitado no puede acceder al formulario (redirige a login)
 
 ## Notas de Implementación
 - Consultar: [05_MOD3_REPORTES.md](05_MOD3_REPORTES.md)

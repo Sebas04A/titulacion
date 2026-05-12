@@ -39,7 +39,7 @@ export const useReverseGeocode = (coords, debounceMs = 1000) => {
     }, debounceMs);
 
     return () => clearTimeout(timer);
-  }, [coords.lat, coords.lng, debounceMs]);
+  }, [coords?.lat, coords?.lng, debounceMs]);
 
   return { address, setAddress, loading };
 };

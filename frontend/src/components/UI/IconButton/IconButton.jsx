@@ -13,9 +13,19 @@ import '../../../styles/components/icon-button.css';
  * @param {string} [props.variant='primary']
  * @param {string} [props.size='md']
  */
-const IconButton = forwardRef(({ ariaLabel, icon, variant = 'primary', size = 'md', className = '', ...props }, ref) => {
-  if (!ariaLabel) {
-    console.warn('IconButton requires an ariaLabel prop for accessibility.');
+const IconButton = forwardRef(({ 
+  ariaLabel, 
+  'aria-label': ariaLabelAttr,
+  icon, 
+  variant = 'primary', 
+  size = 'md', 
+  className = '', 
+  ...props 
+}, ref) => {
+  const finalAriaLabel = ariaLabel || ariaLabelAttr;
+  
+  if (!finalAriaLabel) {
+    console.warn('IconButton requires an ariaLabel or aria-label prop for accessibility.');
   }
 
   return (
@@ -24,7 +34,8 @@ const IconButton = forwardRef(({ ariaLabel, icon, variant = 'primary', size = 'm
       variant={variant}
       size={size}
       className={`icon-button ${className}`}
-      aria-label={ariaLabel}
+      ariaLabel={finalAriaLabel}
+      iconOnly
       {...props}
     >
       {icon}

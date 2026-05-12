@@ -8,10 +8,14 @@ export const ToastContext = createContext(null);
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
 
-  const addToast = useCallback(({ variant = 'info', title, message, duration = 4000 }) => {
-    const id = Date.now().toString() + Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { id, variant, title, message, duration }]);
-    return id;
+  const addToast = useCallback(({ id, variant = 'info', title, message, duration = 4000 }) => {
+    const toastId = id || Date.now().toString() + Math.random().toString(36).substring(2, 9);
+    setToasts((prev) => {
+      // Si se provee un ID, eliminamos el anterior con el mismo ID para que no se acumulen
+      const filtered = id ? prev.filter(t => t.id !== id) : prev;
+      return [...filtered, { id: toastId, variant, title, message, duration }];
+    });
+    return toastId;
   }, []);
 
   const removeToast = useCallback((id) => {

@@ -57,6 +57,12 @@ HU-15 | HU-16 | HU-17
 - [ ] Si conexión lenta: no cargar imágenes automáticamente
 - [ ] Priorizar carga del GeoJSON del DMQ (geofencing local)
 
+### Ajustes de UX/UI y Flexibilidad (Polishing)
+- [x] Refactor de formulario a Wizard multi-pasos (4 pasos)
+- [x] Eliminación de obligatoriedad de fotografía (RF-3.3)
+- [x] Integración dinámica de identidad de categoría en el wizard
+
+
 ## Criterios de Aceptación
 - [ ] La PWA es instalable desde el navegador (A2HS)
 - [ ] Se abre sin barra de navegador (standalone)

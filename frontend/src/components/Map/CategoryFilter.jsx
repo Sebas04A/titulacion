@@ -3,32 +3,24 @@ import { useMap } from '../../context/MapContext';
 import Chip from '../UI/Chip/Chip';
 
 const CATEGORIES = [
-  { id: 'seguridad', label: 'Seguridad', color: 'var(--color-status-error)' },
-  { id: 'movilidad', label: 'Movilidad', color: 'var(--color-status-info)' },
-  { id: 'eventos', label: 'Eventos', color: 'var(--color-status-success)' },
-  { id: 'infraestructura', label: 'Infraestructura', color: 'var(--color-status-warning)' }
+  { id: 1, label: 'Seguridad', color: 'var(--color-status-error)' },
+  { id: 2, label: 'Movilidad', color: 'var(--color-status-info)' },
+  { id: 4, label: 'Eventos', color: 'var(--color-status-success)' },
+  { id: 3, label: 'Infraestructura', color: 'var(--color-status-warning)' }
 ];
 
 const CategoryFilter = () => {
-  const { activeCategories, setActiveCategories } = useMap();
+  const { filters, setFilters } = useMap();
+  const activeCategories = filters.categories;
 
   const toggleCategory = (id) => {
+    let newCategories;
     if (activeCategories.includes(id)) {
-      if (activeCategories.length > 1) {
-        setActiveCategories(activeCategories.filter(c => c !== id));
-      } else {
-        // Opcional: no permitir desmarcar todas
-        window.dispatchEvent(new CustomEvent('toast:show', {
-          detail: {
-            variant: 'info',
-            title: 'Filtro mínimo',
-            message: 'Al menos una categoría debe estar activa.'
-          }
-        }));
-      }
+      newCategories = activeCategories.filter(c => c !== id);
     } else {
-      setActiveCategories([...activeCategories, id]);
+      newCategories = [...activeCategories, id];
     }
+    setFilters({ ...filters, categories: newCategories });
   };
 
   return (

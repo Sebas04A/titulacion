@@ -1,6 +1,6 @@
 # Roadmap — Metodología Incremental
 
-## Estado Actual: `I4 — Reportes` 🔵
+## Estado Actual: `I6 — PWA / Offline` 🔵
 
 ---
 
@@ -17,9 +17,9 @@ graph LR
 
     style I1 fill:#48BB78,color:#fff
     style I2 fill:#48BB78,color:#fff
-    style I3 fill:#4299E1,color:#fff
-    style I4 fill:#A0AEC0,color:#fff
-    style I5 fill:#A0AEC0,color:#fff
+    style I3 fill:#48BB78,color:#fff
+    style I4 fill:#48BB78,color:#fff
+    style I5 fill:#4299E1,color:#fff
     style I6 fill:#A0AEC0,color:#fff
 ```
 
@@ -48,21 +48,21 @@ graph LR
 - **HUs**: HU-05 a HU-07
 - **Detalle**: [I3_MAPA_CORE.md](I3_MAPA_CORE.md)
 
-### I4: Reportes 🔵
+### I4: Reportes ✅
 - **Objetivo**: CRUD completo de reportes con foto y validación espacial
 - **Módulo**: Módulo 3
 - **RFs**: RF-3.1 a RF-3.6
 - **HUs**: HU-08 a HU-10
 - **Detalle**: [I4_REPORTES.md](I4_REPORTES.md)
 
-### I5: Visualización ⚪
+### I5: Visualización ✅
 - **Objetivo**: Bounding box, filtros, heatmap, dashboard personal
 - **Módulo**: Módulo 4
 - **RFs**: RF-4.1 a RF-4.6
 - **HUs**: HU-11 a HU-14
 - **Detalle**: [I5_VISUALIZACION.md](I5_VISUALIZACION.md)
 
-### I6: PWA / Offline ⚪
+### I6: PWA / Offline 🔵
 - **Objetivo**: Service Worker, IndexedDB, Background Sync, instalabilidad
 - **Módulo**: Módulo 5
 - **RFs**: RF-5.1 a RF-5.5

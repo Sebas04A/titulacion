@@ -14,7 +14,7 @@ Captura, procesamiento y almacenamiento de la información enviada por los ciuda
 | Categoría | Select / Chips | De la lista definida en RF-3.2 | ✅ |
 | Título / Descripción breve | Texto libre | Mín. 10, máx. 280 caracteres | ✅ |
 | Fecha/Hora | Timestamp | Capturada automáticamente | ✅ (auto) |
-| Fotografía | Imagen | Comprimida ≤500KB | ✅ |
+| Fotografía | Imagen | Comprimida ≤500KB | ❌ (Opcional) |
 | Ubicación | Coordenadas | Del mapa (Módulo 2) | ✅ (auto) |
 
 ### Regla de Negocio
@@ -51,7 +51,7 @@ Captura, procesamiento y almacenamiento de la información enviada por los ciuda
   - Tamaño final: **≤500KB**
 
 ### Regla de Negocio
-- La fotografía es **obligatoria** para evitar reportes falsos o spam
+- La fotografía es **opcional** para facilitar reportes rápidos en situaciones de urgencia, aunque se recomienda para mayor validez.
 
 ---
 

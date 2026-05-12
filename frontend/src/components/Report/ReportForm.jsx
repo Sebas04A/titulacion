@@ -1,0 +1,417 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  AlertCircle, 
+  Camera, 
+  ShieldAlert, 
+  Cone, 
+  Building2, 
+  CalendarHeart, 
+  Store, 
+  Sparkles,
+  Info,
+  RotateCcw,
+  CheckCircle2,
+  ChevronRight,
+  ChevronLeft,
+  Image as ImageIcon,
+  MapPin,
+  Send
+} from 'lucide-react';
+import imageCompression from 'browser-image-compression';
+import reportService from '../../services/reportService';
+import Chip from '../UI/Chip/Chip';
+import FormField from '../UI/FormField/FormField';
+import Input from '../UI/Input/Input';
+import Button from '../UI/Button/Button';
+import Spinner from '../UI/Spinner/Spinner';
+import '../../styles/components/report-form.css';
+
+const ICON_MAP = {
+  'shield-alert': ShieldAlert,
+  'traffic-cone': Cone,
+  'building-crack': Building2,
+  'calendar-heart': CalendarHeart,
+  'store': Store,
+  'sparkles': Sparkles,
+};
+
+const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
+  const fileInputRef = useRef(null);
+  const [step, setStep] = useState(1);
+  const [categories, setCategories] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [error, setError] = useState(null);
+  
+  const [formData, setFormData] = useState({
+    titulo: '',
+    descripcion: '',
+    category_id: null,
+    foto: null
+  });
+  
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const data = await reportService.getCategories();
+        setCategories(data);
+      } catch (err) {
+        setError('No se pudieron cargar las categorías.');
+      } finally {
+        setLoadingCategories(false);
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  const handleCategorySelect = (id) => {
+    setFormData(prev => ({ ...prev, category_id: id }));
+    // Auto-advance to next step for better UX
+    setTimeout(() => setStep(2), 300);
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setIsCompressing(true);
+    setError(null);
+
+    try {
+      const options = {
+        maxSizeMB: 0.5,
+        maxWidthOrHeight: 1280,
+        useWebWorker: true,
+      };
+      
+      const compressedFile = await imageCompression(file, options);
+      setFormData(prev => ({ ...prev, foto: compressedFile }));
+      
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewUrl(reader.result);
+      };
+      reader.readAsDataURL(compressedFile);
+    } catch (err) {
+      console.error('Error comprimiendo imagen:', err);
+      setError('Error al procesar la imagen. Intenta con otra.');
+    } finally {
+      setIsCompressing(false);
+    }
+  };
+
+  const triggerFileInput = () => {
+    fileInputRef.current?.click();
+  };
+
+  const nextStep = () => {
+    if (step < 4) setStep(step + 1);
+  };
+
+  const prevStep = () => {
+    if (step > 1) setStep(step - 1);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.category_id || formData.titulo.length < 10) return;
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const submission = new FormData();
+      submission.append('titulo', formData.titulo);
+      submission.append('descripcion', formData.descripcion || '');
+      submission.append('category_id', formData.category_id);
+      submission.append('lat', initialCoords.lat);
+      submission.append('lng', initialCoords.lng);
+      
+      if (formData.foto) {
+        submission.append('foto', formData.foto);
+      }
+
+      await reportService.createReport(submission);
+      window.dispatchEvent(new Event('report:created'));
+      onSuccess?.();
+    } catch (err) {
+      const msg = err.response?.data?.detail || 'Error al enviar el reporte. Revisa tu conexión.';
+      setError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const selectedCategory = categories.find(c => c.id === formData.category_id);
+
+  if (loadingCategories) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', padding: '3rem' }}>
+        <Spinner size="lg" />
+        <span style={{ color: 'var(--color-text-light)', fontSize: 'var(--text-sm)' }}>Preparando formulario...</span>
+      </div>
+    );
+  }
+
+  const StepIndicator = () => {
+    const stepColor = selectedCategory?.color_hex || 'var(--color-primary)';
+    const stepColorTransparent = `${selectedCategory?.color_hex || '#1d4ed8'}33`;
+
+    return (
+      <div className="step-indicator" style={{ '--step-color': stepColor, '--step-color-transparent': stepColorTransparent }}>
+        {[1, 2, 3, 4].map(i => (
+          <div 
+            key={i} 
+            className={`step-dot ${step === i ? 'step-dot--active' : ''} ${step > i ? 'step-dot--completed' : ''}`} 
+          />
+        ))}
+      </div>
+    );
+  };
+
+  const SelectedCategoryHeader = () => {
+    if (step === 1 || !selectedCategory) return null;
+    
+    return (
+      <div className="selected-category-badge" style={{ backgroundColor: `${selectedCategory.color_hex}15`, color: selectedCategory.color_hex }}>
+        <span>{selectedCategory.nombre.split(' (')[0]}</span>
+      </div>
+    );
+  };
+
+  const renderStep = () => {
+    switch (step) {
+      case 1:
+        return (
+          <div className="report-form__step animate-slide-in">
+            <h2 className="report-form__step-title">¿Qué sucedió?</h2>
+            <p className="report-form__step-subtitle">Selecciona la categoría de tu reporte</p>
+            <div className="category-grid">
+              {categories.map((cat) => {
+                const IconComponent = ICON_MAP[cat.icono] || Info;
+                const isActive = formData.category_id === cat.id;
+                
+                return (
+                  <Chip
+                    key={cat.id}
+                    active={isActive}
+                    onClick={() => handleCategorySelect(cat.id)}
+                    className={`category-chip ${isActive ? 'category-chip--active' : ''}`}
+                    style={isActive ? { 
+                      borderColor: cat.color_hex,
+                      color: 'white',
+                      backgroundColor: 'var(--color-surface-hover)'
+                    } : {}}
+                  >
+                    <div className="category-chip__icon" style={isActive ? { color: cat.color_hex } : {}}>
+                      <IconComponent size={24} />
+                    </div>
+                    <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-semibold)' }}>
+                      {cat.nombre.split(' (')[0]}
+                    </span>
+                  </Chip>
+                );
+              })}
+            </div>
+          </div>
+        );
+      
+      case 2:
+        return (
+          <div className="report-form__step animate-slide-in">
+            <h2 className="report-form__step-title">Evidencia</h2>
+            <p className="report-form__step-subtitle">Añade una foto para dar más contexto (opcional)</p>
+            
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              style={{ display: 'none' }}
+            />
+            
+            {!previewUrl ? (
+              <div className="report-form__photo-placeholder" onClick={triggerFileInput}>
+                {isCompressing ? (
+                  <Spinner size="md" />
+                ) : (
+                  <>
+                    <div className="report-form__photo-icon">
+                      <Camera size={40} />
+                    </div>
+                    <div style={{ textAlign: 'center' }}>
+                      <p style={{ fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)' }}>Capturar fotografía</p>
+                      <p style={{ fontSize: 'var(--text-xs)', marginTop: 'var(--space-1)' }}>Toca para abrir la cámara</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="report-form__preview-container">
+                <img 
+                  src={previewUrl} 
+                  alt="Vista previa" 
+                  style={{ width: '100%', borderRadius: 'var(--radius-xl)', maxHeight: '250px', objectFit: 'cover' }} 
+                />
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'var(--space-2)' }}>
+                  <Button variant="secondary" size="sm" onClick={triggerFileInput} leftIcon={<RotateCcw size={14} />}>
+                    Cambiar foto
+                  </Button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto', color: 'var(--color-success-strong)', fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)' }}>
+                    <CheckCircle2 size={16} />
+                    Foto lista
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+
+      case 3:
+        return (
+          <div className="report-form__step animate-slide-in">
+            <h2 className="report-form__step-title">Detalles</h2>
+            <p className="report-form__step-subtitle">Describe brevemente lo que ocurre</p>
+            
+            <FormField label="¿Qué está pasando?" required>
+              <Input
+                name="titulo"
+                value={formData.titulo}
+                onChange={handleInputChange}
+                placeholder="Ej: Poste de luz inclinado en la vereda"
+                maxLength={280}
+                autoFocus
+              />
+              <div className={`char-counter ${formData.titulo.length >= 280 ? 'char-counter--limit' : ''}`}>
+                <span>{formData.titulo.length}</span>/280
+              </div>
+            </FormField>
+
+            <div style={{ marginTop: 'var(--space-4)' }}>
+              <FormField label="Más detalles (opcional)">
+                <Input
+                  name="descripcion"
+                  value={formData.descripcion}
+                  onChange={handleInputChange}
+                  placeholder="Danos más contexto para ayudar mejor..."
+                  as="textarea"
+                  rows={3}
+                />
+              </FormField>
+            </div>
+          </div>
+        );
+
+      case 4:
+        return (
+          <div className="report-form__step animate-slide-in">
+            <h2 className="report-form__step-title">Confirmación</h2>
+            <p className="report-form__step-subtitle">Revisa tu reporte antes de enviarlo</p>
+            
+            <div className="report-summary">
+              <div className="report-summary__item">
+                {previewUrl ? (
+                  <img src={previewUrl} alt="Resumen" className="report-summary__photo" />
+                ) : (
+                  <div className="report-summary__no-photo">
+                    <ImageIcon size={32} opacity={0.3} />
+                  </div>
+                )}
+                <div className="report-summary__info">
+                  <div className="report-summary__category" style={{ color: selectedCategory?.color_hex }}>
+                    {selectedCategory?.nombre}
+                  </div>
+                  <div className="report-summary__title">{formData.titulo}</div>
+                </div>
+              </div>
+              
+              <div className="report-summary__item">
+                <div className="category-chip__icon" style={{ backgroundColor: 'var(--color-primary-soft)', color: 'var(--color-primary)' }}>
+                  <MapPin size={20} />
+                </div>
+                <div className="report-summary__info">
+                  <div className="report-summary__category" style={{ color: 'var(--color-text-muted)' }}>Ubicación</div>
+                  <div style={{ fontSize: 'var(--text-sm)' }}>
+                    {initialCoords.lat.toFixed(5)}, {initialCoords.lng.toFixed(5)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {error && (
+              <div className="banner banner--danger" style={{ marginTop: 'var(--space-4)' }}>
+                <AlertCircle size={18} />
+                <span>{error}</span>
+              </div>
+            )}
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="report-form-container">
+      <div className="report-form__header">
+        <div className="report-form__title-row">
+          <h2 className="report-form__main-title">Nuevo Reporte</h2>
+          <SelectedCategoryHeader />
+        </div>
+        <StepIndicator />
+      </div>
+
+      <div className="report-form__body">
+        {renderStep()}
+      </div>
+
+      <div className="form-actions">
+        {step === 1 ? (
+          <Button variant="secondary" onClick={onCancel} style={{ flex: 1 }}>
+            Cancelar
+          </Button>
+        ) : (
+          <Button variant="secondary" onClick={prevStep} leftIcon={<ChevronLeft size={18} />} style={{ flex: 1 }}>
+            Atrás
+          </Button>
+        )}
+
+        {step < 4 ? (
+          <Button 
+            onClick={nextStep} 
+            rightIcon={<ChevronRight size={18} />}
+            disabled={
+              (step === 1 && !formData.category_id) ||
+              (step === 3 && formData.titulo.length < 10)
+            }
+            style={{ flex: 1 }}
+          >
+            Siguiente
+          </Button>
+        ) : (
+          <Button 
+            onClick={handleSubmit} 
+            isLoading={isSubmitting}
+            leftIcon={<Send size={18} />}
+            style={{ flex: 1 }}
+          >
+            Enviar Reporte
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ReportForm;
+

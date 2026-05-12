@@ -294,3 +294,82 @@ Se creó un script bash centralizado (`dev.sh`) que:
 - Estandarización del proceso de arranque: `./dev.sh start`.
 - Eliminación de procesos "fantasma" que bloquean puertos (vía `kill_port` helper).
 - Mejora en la experiencia de depuración móvil al automatizar la exposición de red local.
+
+---
+
+## ADR-010: Mapeo de Categorías en Backend para Compatibilidad Visual
+
+**Fecha**: 2026-05-07
+**Estado**: Aceptada
+**Incremento**: I4
+
+### Contexto
+El sistema de diseño del mapa (MapLibre) requiere identificadores de categoría específicos para renderizar iconos SVG (`seguridad`, `movilidad`, `eventos`, `infraestructura`). Sin embargo, la base de datos permite nombres de categoría más granulares (ej. "Ferias Barriales").
+
+### Decisión
+Se implementó una capa de traducción en el endpoint `GET /api/reports/geojson`. El backend es responsable de mapear el `category_id` de la base de datos a una de las 4 categorías visuales del frontend antes de enviar el GeoJSON.
+
+### Consecuencias
+- El frontend se mantiene simple y solo se preocupa por la visualización.
+- Si se añaden nuevas subcategorías en el futuro, solo se debe actualizar el mapeo en el backend.
+- Se garantiza que siempre aparezca un icono válido en el mapa (fallback a `seguridad`).
+
+---
+
+## ADR-011: Uso de `service_role` key para Supabase Storage (Backend-side)
+
+**Fecha**: 2026-05-07
+**Estado**: Aceptada
+**Incremento**: I4
+
+### Contexto
+La subida de evidencias fotográficas desde el backend fallaba con errores 401/403 debido a las políticas de Row Level Security (RLS) de Supabase, que están optimizadas para acceso desde el cliente.
+
+### Decisión
+Se decidió utilizar la `SUPABASE_SERVICE_ROLE_KEY` en el backend para gestionar las subidas al bucket `Reportes`. Esta llave salta las políticas RLS y permite al servidor tener control total sobre la persistencia.
+
+### Consecuencias
+- Se requiere extrema precaución para no exponer esta llave en el frontend (está protegida en `.env` del backend).
+- Simplifica la lógica de subida, permitiendo validaciones adicionales en el backend (tamaño, tipo de archivo) antes de la persistencia final.
+
+---
+
+## ADR-012: Flexibilidad en el Reporte (Fotografía Opcional)
+
+**Fecha**: 2026-05-08
+**Estado**: Aceptada
+**Incremento**: I6 (Polishing)
+
+### Contexto
+Originalmente, la fotografía era obligatoria (RF-3.3) para prevenir spam. Sin embargo, en situaciones de calle o urgencia, la obligatoriedad de capturar una imagen puede ralentizar el reporte o impedir que el ciudadano notifique algo importante si no tiene una buena visual en ese momento.
+
+### Decisión
+Se decidió hacer que la fotografía sea **opcional**. El backend ahora permite `foto_url` nulo y el frontend ofrece la posibilidad de saltar el paso de evidencia.
+
+### Consecuencias
+- **Velocidad**: Mayor rapidez al reportar.
+- **Backend**: Migración de base de datos ejecutada para permitir nulos en `foto_url`.
+- **Validación**: Se confía más en la ubicación GPS (validada por geofencing) como prueba de veracidad ante la falta de imagen.
+
+---
+
+## ADR-013: UI de Reporte Basada en Wizard (Multi-pasos)
+
+**Fecha**: 2026-05-08
+**Estado**: Aceptada
+**Incremento**: I6 (Polishing)
+
+### Contexto
+El formulario único de reportes acumulaba mucha información en una sola pantalla (categoría, título, descripción, foto, mapa), lo que aumentaba la carga cognitiva del usuario, especialmente en dispositivos móviles.
+
+### Decisión
+Se refactorizó el formulario (`ReportForm.jsx`) a un flujo de **Wizard de 4 pasos**:
+1. Categoría.
+2. Evidencia (Opcional).
+3. Detalles (Título y Descripción).
+4. Confirmación y Resumen.
+
+### Consecuencias
+- **UX**: Interfaz más limpia y enfocada.
+- **Identidad**: Integración dinámica del color y nombre de la categoría en el encabezado del wizard tras la selección.
+- **Navegación**: Implementación de un indicador de progreso (dots) y botones de navegación con validación por etapa.

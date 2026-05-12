@@ -28,21 +28,92 @@ const RegisterPage = () => {
     sector_residencia: '',
     acepta_terminos: false
   });
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
 
+  const validateField = (name, value) => {
+    let error = '';
+    
+    switch (name) {
+      case 'nombre':
+        if (!value.trim()) {
+          error = 'El nombre es obligatorio';
+        } else if (value.length > 100) {
+          error = 'El nombre no puede exceder los 100 caracteres';
+        }
+        break;
+      case 'email':
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!value) {
+          error = 'El correo electrónico es obligatorio';
+        } else if (!emailRegex.test(value)) {
+          error = 'Ingresa un correo electrónico válido';
+        }
+        break;
+      case 'password':
+        if (!value) {
+          error = 'La contraseña es obligatoria';
+        } else if (value.length < 8) {
+          error = 'Mínimo 8 caracteres';
+        } else if (!/[A-Z]/.test(value)) {
+          error = 'Debe incluir al menos una mayúscula';
+        } else if (!/[0-9]/.test(value)) {
+          error = 'Debe incluir al menos un número';
+        }
+        break;
+      case 'sector_residencia':
+        if (!value) {
+          error = 'Debes seleccionar un sector';
+        }
+        break;
+      case 'acepta_terminos':
+        if (!value) {
+          error = 'Debes aceptar los términos y condiciones';
+        }
+        break;
+      default:
+        break;
+    }
+    
+    return error;
+  };
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    const fieldValue = type === 'checkbox' ? checked : value;
+    
+    setFormData(prev => ({ ...prev, [name]: fieldValue }));
+    
+    // Validar en tiempo real
+    const fieldError = validateField(name, fieldValue);
+    setErrors(prev => ({ ...prev, [name]: fieldError }));
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+    Object.keys(formData).forEach(key => {
+      const error = validateField(key, formData[key]);
+      if (error) newErrors[key] = error;
+    });
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.acepta_terminos) {
-      setError('Debes aceptar los términos y condiciones');
-      toast.warning({ title: 'Atención', message: 'Debes aceptar los términos para continuar.' });
+    
+    if (!validateForm()) {
+      toast.warning({ 
+        title: 'Formulario incompleto', 
+        message: 'Por favor, corrige los errores antes de continuar.' 
+      });
       return;
     }
     
-    setError('');
     setIsSubmitting(true);
     
     try {
@@ -51,8 +122,12 @@ const RegisterPage = () => {
       navigate('/');
     } catch (err) {
       const msg = err.friendlyMessage || 'Error al crear la cuenta. Verifica los requisitos.';
-      setError(msg);
-      toast.danger({ title: 'Error al registrar', message: msg });
+      // Si el error es sobre el email (ya existe), lo marcamos específicamente
+      if (err.status === 409 || (msg.toLowerCase().includes('correo') && msg.toLowerCase().includes('existe'))) {
+        setErrors(prev => ({ ...prev, email: 'Este correo ya está registrado' }));
+      } else {
+        toast.danger({ title: 'Error al registrar', message: msg });
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -60,47 +135,51 @@ const RegisterPage = () => {
 
   return (
     <AuthLayout title="Crea tu cuenta" subtitle="Únete para reportar y mejorar Quito">
-      <form onSubmit={handleSubmit} className="auth-form">
+      <form onSubmit={handleSubmit} className="auth-form" noValidate>
         <div className="auth-input-group">
-          <FormField label="Nombre completo">
+          <FormField label="Nombre completo" error={errors.nombre}>
             <Input
+              name="nombre"
               type="text"
-              required
               placeholder="Ej. Juan Pérez"
               leftIcon={<User size={18} />}
               value={formData.nombre}
-              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+              onChange={handleChange}
             />
           </FormField>
 
-          <FormField label="Correo electrónico">
+          <FormField label="Correo electrónico" error={errors.email}>
             <Input
+              name="email"
               type="email"
-              required
               placeholder="nombre@ejemplo.com"
               leftIcon={<Mail size={18} />}
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              onChange={handleChange}
             />
           </FormField>
 
-          <FormField label="Contraseña" hint="Min. 8 caracteres, mayúscula y número">
+          <FormField 
+            label="Contraseña" 
+            hint="Min. 8 caracteres, mayúscula y número"
+            error={errors.password}
+          >
             <Input
+              name="password"
               type="password"
-              required
               placeholder="••••••••"
               leftIcon={<Lock size={18} />}
               value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              onChange={handleChange}
             />
           </FormField>
 
-          <FormField label="Sector de residencia">
+          <FormField label="Sector de residencia" error={errors.sector_residencia}>
             <Select
-              required
+              name="sector_residencia"
               leftIcon={<MapPin size={18} />}
               value={formData.sector_residencia}
-              onChange={(e) => setFormData({ ...formData, sector_residencia: e.target.value })}
+              onChange={handleChange}
             >
               <option value="" disabled>Selecciona tu sector</option>
               {SECTORES.map(sector => (
@@ -114,16 +193,20 @@ const RegisterPage = () => {
           <input
             type="checkbox"
             id="terms"
-            className="auth-checkbox"
+            name="acepta_terminos"
+            className={`auth-checkbox ${errors.acepta_terminos ? 'auth-checkbox--error' : ''}`}
             checked={formData.acepta_terminos}
-            onChange={(e) => setFormData({ ...formData, acepta_terminos: e.target.checked })}
+            onChange={handleChange}
           />
           <label htmlFor="terms">
             Acepto el tratamiento de mis datos personales según la LOPDP y los términos de uso.
           </label>
         </div>
-
-        {error && <p className="auth-error-text">{error}</p>}
+        {errors.acepta_terminos && (
+          <p className="auth-error-text" style={{ marginTop: '-0.5rem', marginBottom: '1rem' }}>
+            {errors.acepta_terminos}
+          </p>
+        )}
 
         <Button
           type="submit"
@@ -146,7 +229,6 @@ const RegisterPage = () => {
                 navigate('/');
               } catch (err) {
                 const msg = err.friendlyMessage || 'No pudimos conectar con Google. Intenta de nuevo.';
-                setError(msg);
                 toast.danger({ title: 'No pudimos registrarte', message: msg });
               }
             }}

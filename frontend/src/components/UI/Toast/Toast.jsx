@@ -17,7 +17,7 @@ const Toast = ({ id, variant = 'info', title, message, duration = 4000, onClose 
   const toastVariants = {
     initial: shouldReduceMotion 
       ? { opacity: 0 } 
-      : { opacity: 0, y: 50, scale: 0.3 },
+      : { opacity: 0, y: -40, scale: 0.92 },
     animate: { 
       opacity: 1, 
       y: 0, 
@@ -25,7 +25,7 @@ const Toast = ({ id, variant = 'info', title, message, duration = 4000, onClose 
     },
     exit: shouldReduceMotion 
       ? { opacity: 0 } 
-      : { opacity: 0, scale: 0.5 }
+      : { opacity: 0, y: -20, scale: 0.95 }
   };
 
   useEffect(() => {

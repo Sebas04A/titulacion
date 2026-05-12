@@ -22,6 +22,8 @@ const Button = forwardRef(
       iconOnly = false,
       leftIcon,
       rightIcon,
+      fullWidth = false,
+      ariaLabel,
       className = '',
       as: Component = 'button',
       disabled,
@@ -39,6 +41,7 @@ const Button = forwardRef(
       variantClass,
       sizeClass,
       iconOnlyClass,
+      fullWidth ? 'btn--full-width' : '',
       className,
     ].filter(Boolean).join(' ');
 
@@ -49,6 +52,7 @@ const Button = forwardRef(
         disabled={disabled || isLoading}
         data-state={isLoading ? 'loading' : 'idle'}
         aria-busy={isLoading}
+        aria-label={ariaLabel || props['aria-label']}
         {...props}
       >
         {isLoading && (

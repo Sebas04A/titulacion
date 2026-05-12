@@ -25,6 +25,7 @@ class UserOut(BaseModel):
     nombre: str
     email: EmailStr
     foto_url: Optional[str] = None
+    sector_residencia: Optional[str] = None
     rol: str
     created_at: datetime
 

@@ -13,7 +13,6 @@ Cada ítem tiene: de dónde viene, para cuándo está previsto, y qué hay que h
 | DT-002 | Envío real de emails en recuperación de contraseña (SendGrid / AWS SES / Resend) | I2 | Post-MVP / producción | `backend/app/api/auth.py` — función `forgot_password`, líneas 172-178 |
 | DT-003 | Conectar botón "Ver detalles" del popup del mapa | I3 | I4 | `frontend/src/components/Map/ReportsLayer.jsx` |
 | DT-004 | Mejoras generales de UI/UX en el mapa base | I3 | Post-MVP | Varios (tokens, sombras, contrastes, etc.) |
-| DT-005 | Interacción "Mantener presionado" (Long Press) para marcar posición | I3 | I4 / Post-MVP | `frontend/src/components/Map/BaseMap.jsx` |
 | DT-006 | Estandarización y definición final de categorías | I3 | I4 | Varios (mocks, backend, iconos) |
 
 ---
@@ -92,3 +91,4 @@ if (!user) {
 | ID | Fecha | Incremento | Descripción |
 |----|-------|------------|-------------|
 | DT-001 | 2026-05-07 | I3 | Implementado `LoginPrompt` y guard en el FAB de `MapPage`. |
+| DT-005 | 2026-05-08 | I3 | Implementada interacción de pulsación larga (Long Press) para marcar posición. |

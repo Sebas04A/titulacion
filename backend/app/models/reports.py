@@ -12,7 +12,7 @@ class Report(Base):
     titulo = Column(String(280), nullable=False)
     descripcion = Column(String, nullable=True)
     location = Column(Geometry('POINT', srid=4326), nullable=False)
-    foto_url = Column(String, nullable=False)
+    foto_url = Column(String, nullable=True)
     direccion_texto = Column(String(255), nullable=True)
     estado = Column(String(15), nullable=False, default="activo")
     fecha_reporte = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -139,6 +139,10 @@
   to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
+.btn--full-width {
+  width: 100%;
+}
+
 /* Soporte para preferencias de animación reducida */
 @media (prefers-reduced-motion: reduce) {
   .btn {

@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Source, Layer, useMap as useMapGL, Popup, Marker } from 'react-map-gl/maplibre';
 import { useMap } from '../../context/MapContext';
-import reportsData from '../../mocks/reports.fixture.json';
+import reportService from '../../services/reportService';
 
 // Import raw SVG strings using Vite's ?raw suffix
 import seguridadSvg from './icons/seguridad.svg?raw';
 import movilidadSvg from './icons/movilidad.svg?raw';
 import eventosSvg from './icons/eventos.svg?raw';
 import infraestructuraSvg from './icons/infraestructura.svg?raw';
+import '../../styles/components/reports-map.css';
 
 const rawIcons = {
   seguridad: seguridadSvg,
@@ -16,22 +17,18 @@ const rawIcons = {
   infraestructura: infraestructuraSvg
 };
 
+import useReportsLoader from '../../hooks/useReportsLoader';
+
 const ReportsLayer = () => {
   const { current: map } = useMapGL();
-  const { activeCategories } = useMap();
+  const { filters } = useMap();
   const [popupInfo, setPopupInfo] = useState(null);
   const [renderedClusters, setRenderedClusters] = useState([]);
+  
+  const { reportsData, isLoading } = useReportsLoader(filters);
 
-  // Filter data before passing it to the Source. 
-  // This solves two problems: 
-  // 1. Clusters don't have 'category' properties, so filtering at the layer level hides clusters.
-  // 2. Memoizing the data prevents flickering when the map pans (which triggers context updates).
-  const filteredData = React.useMemo(() => {
-    return {
-      ...reportsData,
-      features: reportsData.features.filter(f => activeCategories.includes(f.properties.category))
-    };
-  }, [activeCategories]);
+  // Memoizar los datos para evitar re-renders innecesarios en Source
+  const filteredData = React.useMemo(() => reportsData, [reportsData]);
 
   useEffect(() => {
     if (!map) return;
@@ -158,10 +155,8 @@ const ReportsLayer = () => {
         className="cluster-marker-container"
         role="button"
         aria-label={`Grupo de ${total} reportes. Contiene: ${seg_count || 0} seguridad, ${mov_count || 0} movilidad, ${evt_count || 0} eventos, ${inf_count || 0} infraestructura.`}
-        style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
-        onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-        onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation(); // IMPORTANTE: Evita que el clic llegue al mapa y ponga un pin
           map.easeTo({
             center: feature.geometry.coordinates,
             zoom: map.getZoom() + 2.5,
@@ -170,8 +165,8 @@ const ReportsLayer = () => {
           });
         }}
       >
-        <svg viewBox="-1.2 -1.2 2.4 2.4" width="60" height="60" style={{ transform: 'rotate(-90deg)' }}>
-          <circle cx="0" cy="0" r="0.9" fill="var(--color-bg)" stroke="var(--glass-border)" strokeWidth="0.05" />
+        <svg viewBox="-1.2 -1.2 2.4 2.4" width="60" height="60" className="cluster-svg">
+          <circle cx="0" cy="0" r="0.9" className="cluster-bg-ring" />
           
           {data.map((slice, i) => {
             const [startX, startY] = getCoordinatesForPercent(cumulativePercent);
@@ -187,15 +182,11 @@ const ReportsLayer = () => {
             return <path key={i} d={pathData} fill={slice.color} stroke="var(--color-bg)" strokeWidth="0.02" />;
           })}
 
-          <circle cx="0" cy="0" r="0.72" fill="var(--color-bg)" />
+          <circle cx="0" cy="0" r="0.72" className="cluster-inner-circle" />
           
           <text 
             x="0" y="0.25" 
-            fontSize="0.75" 
-            fontWeight="900" 
-            fill="var(--color-text)" 
-            textAnchor="middle" 
-            style={{ transform: 'rotate(90deg)', fontFamily: 'var(--font-family-base)' }}
+            className="cluster-text"
           >
             {total}
           </text>
@@ -293,94 +284,45 @@ const ReportsLayer = () => {
           latitude={popupInfo.latitude}
           anchor="bottom"
           onClose={() => setPopupInfo(null)}
-          closeButton={false} // Quitamos el botón feo por defecto
+          closeButton={false}
           closeOnClick={false}
           offset={25}
-          maxWidth="280px"
           className="premium-popup"
         >
-          <div style={{
-            padding: 'var(--spacing-md)',
-            backgroundColor: 'var(--glass-bg)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: 'var(--radius-lg)',
-            boxShadow: 'var(--shadow-xl)',
-            position: 'relative',
-            fontFamily: 'var(--font-family-base)'
-          }}>
+          <div className="popup-container">
             {/* Botón de cerrar personalizado */}
             <button 
               onClick={() => setPopupInfo(null)}
-              style={{
-                position: 'absolute',
-                top: '8px',
-                right: '8px',
-                background: 'none',
-                border: 'none',
-                color: 'var(--color-text-soft)',
-                cursor: 'pointer',
-                padding: '4px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 'var(--radius-full)'
-              }}
+              className="popup-close-button"
               aria-label="Cerrar"
             >
               ✕
             </button>
 
             {/* Badge de Categoría */}
-            <div style={{
-              display: 'inline-block',
-              padding: '2px 8px',
-              backgroundColor: `${categoryColors[popupInfo.category] || 'var(--color-primary)'}15`,
-              color: categoryColors[popupInfo.category] || 'var(--color-primary)',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '11px',
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
-              marginBottom: 'var(--spacing-sm)'
-            }}>
+            <div 
+              className="popup-category-badge"
+              style={{
+                backgroundColor: `${categoryColors[popupInfo.category] || 'var(--color-primary)'}15`,
+                color: categoryColors[popupInfo.category] || 'var(--color-primary)'
+              }}
+            >
               {popupInfo.category}
             </div>
 
             {/* Título */}
-            <h3 style={{ 
-              margin: '0 0 var(--spacing-sm) 0', 
-              fontSize: '16px', 
-              fontWeight: 600,
-              color: 'var(--color-text)',
-              lineHeight: 1.3
-            }}>
+            <h3 className="popup-title">
               {popupInfo.title}
             </h3>
 
-            {/* Falso botón de acción para ver detalle (preparando para I4) */}
+            {/* Botón de acción para ver detalle */}
             <button 
-              style={{
-                width: '100%',
-                padding: '8px 0',
-                marginTop: 'var(--spacing-sm)',
-                backgroundColor: 'transparent',
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius-md)',
-                color: 'var(--color-primary)',
-                fontWeight: 500,
-                fontSize: '13px',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-              onMouseOver={(e) => {
-                e.target.style.backgroundColor = 'var(--color-primary-soft)';
-                e.target.style.borderColor = 'var(--color-primary-soft)';
-              }}
-              onMouseOut={(e) => {
-                e.target.style.backgroundColor = 'transparent';
-                e.target.style.border = '1px solid var(--color-border)';
+              className="popup-action-button"
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('map:show-detail', { 
+                  detail: { id: popupInfo.id } 
+                }));
+                setPopupInfo(null);
               }}
             >
               Ver detalles

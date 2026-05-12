@@ -3,6 +3,91 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
+## [2026-05-08] — Refactor Wizard de Reportes
+- **Nuevo Flujo Multi-Pasos (Wizard)**: Refactorizado `ReportForm.jsx` en 4 etapas (Categoría, Evidencia, Detalles, Confirmación) para reducir la carga cognitiva y mejorar la velocidad de uso.
+- **Flexibilidad en Evidencia**: Se eliminó la obligatoriedad de la fotografía (RF-3.3). Ahora es opcional, permitiendo reportar situaciones urgentes de forma instantánea.
+- **Backend**: Actualizado el modelo de datos y el endpoint de creación de reportes para soportar `foto_url` nulo.
+- **UX/UI**: Añadido indicador de progreso visual (dots) y navegación fluida con validaciones por paso.
+
+
+### Añadido / Mejorado
+- **Reposicionamiento de Notificaciones (Toasts)**: Movidos de la base a la parte superior (bajo el TopBar) con animación `slideDown`, liberando espacio para la barra de acciones inferior y mejorando la visibilidad del feedback.
+- **Rediseño de Panel de Filtros**: 
+    - Interfaz enriquecida con emojis y categorías en grid de 2 columnas.
+    - Header dinámico con badge de conteo de filtros activos y botón "Limpiar" inteligente.
+    - Chips de categoría con identidad visual (colores de marca por tipo de reporte).
+- **Gesto de Cierre Avanzado (Swipe-to-dismiss)**: Refactor del `BottomSheet` usando listeners táctiles nativos (passive: false) para permitir el cierre por deslizamiento desde cualquier punto del modal, con detección inteligente de scroll para no interferir con el contenido interno.
+- **Estética de Controles de Mapa**: 
+    - Sobrescritura de estilos nativos de MapLibre (Zoom y Geolocalización) con glassmorphism y elevación adaptada al nuevo layout.
+    - Atribución de OSM reubicada de forma discreta y compacta en la esquina inferior izquierda.
+- **Grupo de Acciones Inferior (FAB Group)**: Estabilización visual del trío de botones (Capas · **+** · Filtros) con contenedor de vidrio unificado y jerarquía de tamaños clara.
+- **Refinamiento de Perfil de Usuario**: Se añadió la visualización del **Sector de Residencia** en la página de perfil y se actualizó el esquema de la API (`UserOut`) para incluir este campo, cumpliendo plenamente con el RF-1.5.
+
+### Cambiado
+- **Arquitectura de Estado**: Migración de `is3D`, `toggle3D` y gestión de tema dinámico del mapa al `MapContext` para permitir control unificado desde el panel de opciones.
+- **Animaciones**: Ajuste de curvas de salida (`exit`) en modales para evitar saltos visuales durante el gesto de cierre.
+
+### Corregido
+- **Bug de Selección en Clusters (Marker vs Map)**: Corregido el conflicto donde al tocar un cluster (renderizado como marcador HTML) el evento se propagaba al mapa base, activando la colocación del pin. Se implementó `e.stopPropagation()` en los marcadores de cluster.
+- **Bug de Animación**: Eliminado el flash visual y el "salto" del modal al cerrarse mediante gesto táctil.
+- **Interferencias de Scroll**: Resuelto el conflicto donde el drag del modal bloqueaba el scroll de listas largas (y viceversa).
+
+## [2026-05-08] — Ajustes Post-Incremento 5
+- **Interacción y UI (DT-005)**: Refactor completo de la selección de ubicación. Se eliminó el pin central fijo y se implementó un `Marker` dinámico y arrastrable que se posiciona mediante pulsación larga (Long Press) o clic derecho, permitiendo la exploración libre del mapa sin afectar la ubicación seleccionada.
+
+## [2026-05-07] — Incremento 5: Visualización — Finalizado
+
+### Añadido
+- **Carga Dinámica por Viewport (RF-4.1)**: Implementado `useReportsLoader` que filtra reportes por bounding box al mover el mapa.
+- **Filtros Avanzados (RF-4.3)**: Implementado Panel de Filtros en `BottomSheet` con selección multi-categoría, rango temporal (24h, 7d) y tipo de impacto.
+- **Ficha de Detalle (RF-4.2)**: Creado `ReportDetail.jsx` con visualización completa de datos, foto y tiempo transcurrido (`timeAgo.js`).
+- **Deep Linking y Compartir (RF-4.5)**: Implementado `ReportDeepLink.jsx` y uso de Web Share API para compartir reportes individuales.
+- **Gestión de Usuario (RF-4.6)**: Nueva página "Mis Reportes" para ver y eliminar reportes propios con confirmación.
+
+### Cambiado
+- **Backend API**: Endpoints de reportes actualizados para soportar filtrado espacial (PostGIS `ST_MakeEnvelope`) y multi-criterio.
+- **Map Context**: Centralización de filtros en el estado global para sincronización entre componentes.
+
+### Corregido
+- **DT-003**: Conectado el botón "Ver detalles" del popup del mapa a la ficha completa.
+
+---
+
+## [2026-05-07] — Incremento 4: Reportes — Finalizado
+
+### Añadido
+- **Módulo de Creación (RF-3.1)**: Implementado `ReportForm.jsx` con captura de fotos, compresión local y previsualización.
+- **Compresión de Imágenes (RF-3.3)**: Integración de `browser-image-compression` (máx 500KB) para optimización de subida.
+- **Persistencia en Supabase (ADR-011)**: Integrado `StorageService` en el backend para subida de fotos al bucket `Reportes` usando `service_role`.
+- **Visualización Geoespacial (RF-3.5)**: Creado endpoint `GET /api/reports/geojson` con mapeo dinámico de categorías (ADR-010).
+- **Capa de Mapas (RF-3.6)**: Implementado `ReportsLayer.jsx` con clustering premium (Pie Charts SVG), iconos dinámicos y popups accesibles.
+- **Refresco en Tiempo Real**: Sistema de eventos globales (`report:created`) para actualizar el mapa sin recargar.
+
+### Cambiado
+- **Refactor UI**: Migración de estilos inline a `reports-map.css` usando tokens de diseño y variables CSS.
+- **Estándares A11y**: Mejora de etiquetas ARIA en marcadores de mapa y áreas táctiles de 44x44px.
+
+### Corregido
+- **Bug de Categorías**: Resuelto el error de mapeo que impedía visualizar iconos en el mapa debido a discrepancias entre DB y Frontend.
+- **Dependencias**: Instalación correcta de `shapely` y `numpy` en el entorno Micromamba.
+- **Validación Pydantic**: Corregidos errores de validación 422/500 en el endpoint POST por cambios en Pydantic v2.
+
+---
+
+## [2026-05-07] — Incremento 4: Reportes — Inicio Backend
+
+### Añadido
+- Esquemas Pydantic (RF-3.1): Creado `reports.py` con validaciones para creación y salida de reportes y categorías.
+- Endpoints de Reportes (Backend): Implementados `GET /api/reports/categories` y el esqueleto de `POST /api/reports/`.
+- Validación de Geofencing (Servidor): Integrada la doble validación usando PostGIS `ST_Contains` en el endpoint de creación.
+- Seguridad: Implementado guard de autenticación JWT en la creación de reportes.
+
+### Probado
+- `GET /api/reports/categories`: Retorna la lista dinámica de la base de datos (OK).
+- `POST /api/reports/` (Seguridad): Retorna 401 Unauthorized si se intenta acceder sin token (OK).
+
+---
+
 ## [2026-05-07] — Incremento 3: Mapa Core — Finalizado
 
 ### Añadido
@@ -180,5 +265,3 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 - 12 archivos de análisis en `docs/analisis/`
 - Sistema de gestión incremental en `docs/gestion/`
 - Contexto y prompts para IA en `docs/ai/`
-
----

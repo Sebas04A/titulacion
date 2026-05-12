@@ -15,7 +15,7 @@ import '../../../styles/components/modal.css';
  * @property {React.ReactNode} [footer]
  */
 
-const Modal = ({ isOpen, onClose, title, description, children, footer }) => {
+const Modal = ({ isOpen, onClose, title, description, children, footer, icon }) => {
   const overlayRef = useRef(null);
   const modalRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
@@ -23,7 +23,7 @@ const Modal = ({ isOpen, onClose, title, description, children, footer }) => {
   const modalVariants = {
     initial: shouldReduceMotion 
       ? { opacity: 0 } 
-      : { opacity: 0, scale: 0.95, y: 20 },
+      : { opacity: 0, scale: 0.95, y: 10 },
     animate: { 
       opacity: 1, 
       scale: 1, 
@@ -31,7 +31,7 @@ const Modal = ({ isOpen, onClose, title, description, children, footer }) => {
     },
     exit: shouldReduceMotion 
       ? { opacity: 0 } 
-      : { opacity: 0, scale: 0.95, y: 20 }
+      : { opacity: 0, scale: 0.95, y: 10 }
   };
 
   useEffect(() => {
@@ -49,10 +49,10 @@ const Modal = ({ isOpen, onClose, title, description, children, footer }) => {
         const lastElement = focusableElements[focusableElements.length - 1];
 
         if (!e.shiftKey && document.activeElement === lastElement) {
-          firstElement.focus();
+          if (firstElement) firstElement.focus();
           e.preventDefault();
         } else if (e.shiftKey && document.activeElement === firstElement) {
-          lastElement.focus();
+          if (lastElement) lastElement.focus();
           e.preventDefault();
         }
       }
@@ -61,11 +61,10 @@ const Modal = ({ isOpen, onClose, title, description, children, footer }) => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
       document.addEventListener('keydown', handleKeyDown);
-      // Foco inicial al primer elemento interactivo
       setTimeout(() => {
         if (modalRef.current) {
-           const closeBtn = modalRef.current.querySelector('.modal__close');
-           if (closeBtn) closeBtn.focus();
+           const firstFocusable = modalRef.current.querySelector('button, [href], input');
+           if (firstFocusable) firstFocusable.focus();
         }
       }, 50);
     }
@@ -102,15 +101,18 @@ const Modal = ({ isOpen, onClose, title, description, children, footer }) => {
             initial="initial"
             animate="animate"
             exit="exit"
-            transition={transitionWithA11y(shouldReduceMotion, 'slow')}
+            transition={transitionWithA11y(shouldReduceMotion, 'base')}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal__header">
-              <div>
-                <h2 id="modal-title" className="modal__title">{title}</h2>
-                {description && (
-                  <p id="modal-description" className="modal__description">{description}</p>
-                )}
+              <div className="modal__header-content">
+                {icon && <div className="modal__icon">{icon}</div>}
+                <div className="modal__title-group">
+                  <h2 id="modal-title" className="modal__title">{title}</h2>
+                  {description && (
+                    <p id="modal-description" className="modal__description">{description}</p>
+                  )}
+                </div>
               </div>
               <button 
                 type="button" 
@@ -118,7 +120,7 @@ const Modal = ({ isOpen, onClose, title, description, children, footer }) => {
                 onClick={onClose}
                 aria-label="Cerrar ventana"
               >
-                <X size={24} />
+                <X size={20} />
               </button>
             </div>
             

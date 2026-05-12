@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import IconButton from '../UI/Button/IconButton';
+import IconButton from '../UI/IconButton/IconButton';
 import { motionTokens, transitionWithA11y } from '../../utils/motion';
 import '../../styles/components/auth-card.css';
 
