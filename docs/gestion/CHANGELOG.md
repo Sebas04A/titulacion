@@ -3,6 +3,18 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
+## [2026-05-13] — Mejora de Interfaz de Detalle de Reporte
+
+### Añadido
+- **Animaciones de entrada**: Integración de `framer-motion` en `ReportDetail.jsx` para una transición de aparición suave (`slide up` + `fade in`).
+- **Barra de Metadata Horizontal**: Nuevo componente visual `.rd-metadata-bar` que consolida el tiempo transcurrido y la ubicación en una sola línea compacta con estilo premium (fondo suave y separadores minimalistas).
+
+### Cambiado
+- **Limpieza de Hero Section**: Se eliminó el badge de estado ("Activo", "Resuelto", etc.) para reducir la carga cognitiva y centrar la atención en la imagen y categoría.
+- **Jerarquía Visual**: Refactor de estilos en `ReportDetail.css` para mejorar el peso visual del título, optimizar el interlineado de la descripción y añadir bordes redondeados de alto radio (`--radius-xl`) al contenedor principal.
+- **Mini-mapa**: Ajuste de elevación y bordes para integrarlo mejor en el flujo del layout.
+- **Acciones**: Estados interactivos mejorados en los botones de "Confirmar" y "Compartir".
+
 ## [2026-05-12] — Rediseño de Pines y Popup del Mapa
 
 ### Añadido

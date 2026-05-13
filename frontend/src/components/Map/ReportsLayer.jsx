@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Source, Layer, useMap as useMapGL, Popup, Marker } from 'react-map-gl/maplibre';
-import { X } from 'lucide-react';
+import { X, ShieldAlert, TrafficCone, CalendarHeart, Construction } from 'lucide-react';
 import { useMap } from '../../context/MapContext';
 import IconButton from '../UI/IconButton/IconButton';
 import useReportsLoader from '../../hooks/useReportsLoader';
@@ -19,6 +19,13 @@ function formatRelativeDate(isoString) {
   if (days  < 30) return `Hace ${days} día${days > 1 ? 's' : ''}`;
   return new Date(isoString).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
 }
+
+const CATEGORY_ICONS = {
+  seguridad:       <ShieldAlert    size={14} />,
+  movilidad:       <TrafficCone    size={14} />,
+  infraestructura: <Construction   size={14} />,
+  eventos:         <CalendarHeart  size={14} />,
+};
 
 // Definido FUERA de ReportsLayer para que React.memo sea efectivo
 const PinMarker = React.memo(({ id, category, onClick }) => (
@@ -43,8 +50,10 @@ const PinMarker = React.memo(({ id, category, onClick }) => (
         className={`pin-marker__body pin-marker__body--${category}`}
         d="M12 2 A10 10 0 0 1 22 12 C22 19 12 30 12 30 C12 30 2 19 2 12 A10 10 0 0 1 12 2 Z"
       />
-      <circle cx="12" cy="12" r="5" className="pin-marker__dot" />
     </svg>
+    <div className="pin-marker__icon" aria-hidden="true">
+      {CATEGORY_ICONS[category]}
+    </div>
   </div>
 ));
 
@@ -199,13 +208,9 @@ const ReportsLayer = () => {
     source: 'reports',
     filter: ['!', ['has', 'point_count']],
     layout: {
-      'icon-image': ['get', 'category'],
-      'icon-size': 1.0,
-      'icon-allow-overlap': true,
+      'text-field': '',
     },
-    paint: {
-      'icon-opacity': 0
-    }
+    paint: {}
   };
 
   return (

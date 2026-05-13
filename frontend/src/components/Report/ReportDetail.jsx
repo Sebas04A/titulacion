@@ -1,73 +1,86 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  ShieldAlert, TrafficCone, CalendarHeart, Building2, 
-  Clock, MapPin, Share2, User, Info, 
-  ChevronRight, AlertTriangle, CheckCircle2 
+import {
+  ShieldAlert, TrafficCone, CalendarHeart, Building2,
+  Clock, MapPin, Share2, User,
+  AlertTriangle, CheckCircle2, ThumbsUp, Calendar
 } from 'lucide-react';
+import { Map, Marker } from 'react-map-gl/maplibre';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { motion } from 'framer-motion';
 import reportService from '../../services/reportService';
 import { timeAgo } from '../../utils/timeAgo';
+import { useTheme } from '../../hooks/useTheme';
 import Button from '../UI/Button/Button';
 import Spinner from '../UI/Spinner/Spinner';
-import Chip from '../UI/Chip/Chip';
 import './ReportDetail.css';
 
 import { useMap } from '../../context/MapContext';
 import { useNavigate } from 'react-router-dom';
 
 const CATEGORY_MAP = {
-  1: { key: 'seguridad', label: 'Seguridad', icon: <ShieldAlert size={20} />, color: 'var(--cat-seguridad)' },
-  2: { key: 'movilidad', label: 'Movilidad', icon: <TrafficCone size={20} />, color: 'var(--cat-movilidad)' },
-  3: { key: 'infraestructura', label: 'Infraestructura', icon: <Building2 size={20} />, color: 'var(--cat-infraestructura)' },
-  4: { key: 'eventos', label: 'Evento', icon: <CalendarHeart size={20} />, color: 'var(--cat-eventos)' },
+  1: { key: 'seguridad',       label: 'Seguridad',       icon: <ShieldAlert size={14} />,   color: 'var(--cat-seguridad)' },
+  2: { key: 'movilidad',       label: 'Movilidad',       icon: <TrafficCone size={14} />,   color: 'var(--cat-movilidad)' },
+  3: { key: 'infraestructura', label: 'Infraestructura', icon: <Building2 size={14} />,     color: 'var(--cat-infraestructura)' },
+  4: { key: 'eventos',         label: 'Evento',          icon: <CalendarHeart size={14} />, color: 'var(--cat-eventos)' },
 };
+
+const formatExactDate = (dateStr) => {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('es-EC', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+};
+
+const MAP_STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';
+const MAP_STYLE_DARK  = 'https://tiles.openfreemap.org/styles/dark';
 
 const ReportDetail = ({ reportId, onClose }) => {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
+  const [confirmed, setConfirmed] = useState(false);
+
+  const { theme } = useTheme();
+
   const { setSelectedCoords } = useMap();
   const navigate = useNavigate();
 
   const handleShare = async () => {
     if (!report) return;
-
     const shareUrl = `${window.location.origin}/reporte/${report.id}`;
     const shareData = {
       title: `Reporte Ciudadano: ${report.titulo}`,
-      text: report.descripcion || 'Mira este reporte en la PWA Reportes Ciudadanos Quito',
+      text: report.descripcion || 'Mira este reporte en la app',
       url: shareUrl,
     };
-
     if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-      } catch (err) {
-        console.error('Error sharing:', err);
-      }
+      try { await navigator.share(shareData); } catch {}
     } else {
       try {
         await navigator.clipboard.writeText(shareUrl);
         window.dispatchEvent(new CustomEvent('toast:show', {
           detail: { variant: 'success', title: 'Enlace copiado', message: 'Copiado al portapapeles.' }
         }));
-      } catch (err) {
-        console.error('Error copying:', err);
-      }
+      } catch {}
     }
+  };
+
+  const handleConfirm = () => {
+    if (confirmed) return;
+    setConfirmed(true);
+    window.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { variant: 'success', title: 'Reporte confirmado', message: 'Gracias por validar este reporte.' }
+    }));
   };
 
   const handleViewOnMap = () => {
     if (!report) return;
-    
-    // Actualizar coordenadas globales en el mapa
     setSelectedCoords({ lat: report.lat, lng: report.lng });
-    
-    // Si estamos en /mis-reportes u otra página, navegar al mapa
     if (window.location.pathname !== '/mapa') {
       navigate('/mapa');
     } else {
-      // Si ya estamos en el mapa, cerramos el BottomSheet si onClose existe
       if (onClose) onClose();
     }
   };
@@ -84,7 +97,6 @@ const ReportDetail = ({ reportId, onClose }) => {
         setLoading(false);
       }
     };
-
     if (reportId) fetchReport();
   }, [reportId]);
 
@@ -92,7 +104,7 @@ const ReportDetail = ({ reportId, onClose }) => {
     return (
       <div className="report-detail-loading">
         <Spinner size="lg" />
-        <p>Cargando detalles premium...</p>
+        <p>Cargando reporte…</p>
       </div>
     );
   }
@@ -106,103 +118,126 @@ const ReportDetail = ({ reportId, onClose }) => {
     );
   }
 
-  const categoryInfo = CATEGORY_MAP[report.category_id] || CATEGORY_MAP[1];
-  const isPositive = report.category?.tipo === 'positiva';
+  const cat = CATEGORY_MAP[report.category_id] || CATEGORY_MAP[1];
 
   return (
-    <div className="report-detail">
-      {/* Header con Imagen y Badges flotantes */}
-      <div className="report-detail__visual">
-        <img 
-          src={report.foto_url} 
-          alt={report.titulo} 
-          className="report-detail__image" 
+    <motion.div 
+      className="report-detail"
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: "easeOut" }}
+    >
+
+      {/* ── Hero Image ─────────────────────────────────────────── */}
+      <div className="rd-hero">
+        <img
+          src={report.foto_url}
+          alt={report.titulo}
+          className="rd-hero__img"
         />
-        <div className="report-detail__badges">
-          <Chip 
-            active 
-            className="detail-badge"
-            style={{ backgroundColor: categoryInfo.color }}
-            icon={categoryInfo.icon}
-          >
-            {categoryInfo.label}
-          </Chip>
-          <Chip 
-            className={`detail-badge status--${report.estado}`}
-          >
-            {report.estado.toUpperCase()}
-          </Chip>
+        <div className="rd-hero__gradient" />
+
+        <div className="rd-hero__badges">
+          <span className="rd-cat-badge" style={{ '--cat-color': cat.color }}>
+            {cat.icon}
+            {cat.label}
+          </span>
         </div>
       </div>
 
-      {/* Cuerpo de Información */}
-      <div className="report-detail__content">
-        <div className="report-detail__main">
-          <h2 className="report-detail__title">{report.titulo}</h2>
-          
-          <div className="report-detail__meta-row">
-            <span className="report-detail__time">
-              <Clock size={14} /> {timeAgo(report.fecha_reporte)}
-            </span>
-            <span className="report-detail__meta-sep">•</span>
-            <span className={`report-detail__impact impact--${isPositive ? 'pos' : 'neg'}`}>
-              {isPositive ? 'Evento Positivo' : 'Incidencia'}
+      {/* ── Body ───────────────────────────────────────────────── */}
+      <div className="rd-body">
+
+        {/* Título */}
+        <h2 className="rd-title">{report.titulo}</h2>
+
+        {/* Metadata Bar (Concisa) */}
+        <div className="rd-metadata-bar">
+          <div className="rd-meta-pill">
+            <Clock size={14} className="rd-meta-icon" />
+            <span>{timeAgo(report.fecha_reporte)}</span>
+          </div>
+          <div className="rd-meta-divider" />
+          <div className="rd-meta-pill">
+            <MapPin size={14} className="rd-meta-icon" />
+            <span className="rd-meta-address">
+              {report.direccion_texto || 'Quito, Ecuador'}
             </span>
           </div>
         </div>
 
+        {/* Descripción (Subida de nivel) */}
         {report.descripcion && (
-          <div className="report-detail__section">
-            <h3 className="section-subtitle">Descripción</h3>
-            <p className="report-detail__description">{report.descripcion}</p>
+          <div className="rd-section">
+            <p className="rd-section__label">Descripción</p>
+            <p className="rd-description">{report.descripcion}</p>
           </div>
         )}
 
-        <div className="report-detail__section">
-          <div className="section-header-row">
-            <h3 className="section-subtitle">Ubicación</h3>
-            <span className="location-hint">Toca para ver en mapa</span>
-          </div>
-          <button 
-            className="report-detail__location-card interactive"
-            onClick={handleViewOnMap}
-            title="Ver en el mapa"
-            type="button"
-          >
-            <div className="location-card__icon">
-              <MapPin size={20} />
-            </div>
-            <div className="location-card__text">
-              <p className="location-address">{report.direccion_texto || 'Ubicación referencial en Quito'}</p>
-              <p className="location-coords">{report.lat.toFixed(5)}, {report.lng.toFixed(5)}</p>
-            </div>
-            <div className="location-card__arrow">
-              <ChevronRight size={18} />
-            </div>
-          </button>
+        {/* Info de Ubicación y Fecha Exacta — como cabecera del mapa */}
+        <div className="rd-location-header">
+          <p className="rd-exact-date">
+            <Calendar size={11} />
+            {formatExactDate(report.fecha_reporte)}
+          </p>
         </div>
 
-        {/* Info de Usuario (Simulado o real si tenemos nombre) */}
-        <div className="report-detail__user">
-          <div className="user-avatar-mini">
-            <User size={16} />
+        {/* Mini mapa */}
+        <div className="rd-minimap" onClick={handleViewOnMap} role="button" aria-label="Ver ubicación en mapa">
+          <Map
+            initialViewState={{
+              longitude: report.lng,
+              latitude: report.lat,
+              zoom: 15,
+            }}
+            style={{ width: '100%', height: '100%' }}
+            mapStyle={theme === 'dark' ? MAP_STYLE_DARK : MAP_STYLE_LIGHT}
+            interactive={false}
+            attributionControl={false}
+            reuseMaps
+          >
+            <Marker longitude={report.lng} latitude={report.lat} anchor="bottom">
+              <div className="rd-minimap__pin" style={{ '--cat-color': cat.color }}>
+                {cat.icon}
+              </div>
+            </Marker>
+          </Map>
+          <div className="rd-minimap__overlay">
+            <MapPin size={18} />
+            <span>Ver en mapa</span>
           </div>
-          <span className="user-text">Reportado por un Ciudadano</span>
+        </div>
+
+        {/* Reportado por */}
+        <div className="rd-reporter">
+          <div className="rd-reporter__avatar">
+            <User size={13} />
+          </div>
+          <span className="rd-reporter__name">Reportado por un ciudadano</span>
         </div>
       </div>
 
-      <footer className="report-detail__actions">
-        <Button 
-          variant="primary" 
-          fullWidth 
-          icon={<Share2 size={18} />}
+      {/* ── Acciones ───────────────────────────────────────────── */}
+      <footer className="rd-actions">
+        <Button
+          variant={confirmed ? 'secondary' : 'ghost'}
+          leftIcon={confirmed ? <CheckCircle2 size={18} /> : <ThumbsUp size={18} />}
+          onClick={handleConfirm}
+          className={confirmed ? 'rd-btn-confirmed' : ''}
+        >
+          {confirmed ? 'Confirmado' : 'Confirmar'}
+        </Button>
+        <Button
+          variant="primary"
+          leftIcon={<Share2 size={18} />}
           onClick={handleShare}
         >
-          Compartir Reporte
+          Compartir
         </Button>
       </footer>
-    </div>
+    </motion.div>
   );
 };
 
 export default ReportDetail;
+
