@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
+    // Permite servir a través del túnel de Cloudflare (*.trycloudflare.com)
+    allowedHosts: ['.trycloudflare.com'],
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

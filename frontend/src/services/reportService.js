@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 /**
  * Servicio para la gestión de reportes y categorías.
@@ -12,10 +12,31 @@ const reportService = {
   async getCategories() {
     try {
       const response = await axios.get(`${API_URL}/reports/categories`);
+      if (response.data) {
+        localStorage.setItem('cached_categories', JSON.stringify(response.data));
+      }
       return response.data;
     } catch (error) {
-      console.error('Error fetching categories:', error);
-      throw error;
+      console.warn('Network error or server offline. Using fallback categories.', error);
+      
+      const cached = localStorage.getItem('cached_categories');
+      if (cached) {
+        try {
+          return JSON.parse(cached);
+        } catch (e) {
+          console.error('Error parsing cached categories:', e);
+        }
+      }
+      
+      // Hardcoded fallback list in case no cache exists
+      return [
+        {"id": 1, "nombre": "Seguridad (Robos/Asaltos)", "tipo": "negativa", "icono": "shield-alert", "color_hex": "#E53E3E", "descripcion": "Reportes relacionados con robos, asaltos o actividades sospechosas."},
+        {"id": 2, "nombre": "Movilidad (Baches/Semáforos)", "tipo": "negativa", "icono": "traffic-cone", "color_hex": "#ED8936", "descripcion": "Problemas con vias, baches, semáforos dañados, etc."},
+        {"id": 3, "nombre": "Infraestructura Dañada", "tipo": "negativa", "icono": "building-crack", "color_hex": "#A0AEC0", "descripcion": "Daños en parques, veredas, postes, o infraestructura pública."},
+        {"id": 4, "nombre": "Eventos Comunitarios", "tipo": "positiva", "icono": "calendar-heart", "color_hex": "#48BB78", "descripcion": "Eventos organizados por la comunidad."},
+        {"id": 5, "nombre": "Ferias Barriales", "tipo": "positiva", "icono": "store", "color_hex": "#4299E1", "descripcion": "Ferias, mercaditos y emprendimientos locales."},
+        {"id": 6, "nombre": "Limpieza Comunitaria", "tipo": "positiva", "icono": "sparkles", "color_hex": "#38B2AC", "descripcion": "Iniciativas de limpieza y reciclaje en el barrio."}
+      ];
     }
   },
 
