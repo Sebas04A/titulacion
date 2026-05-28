@@ -25,3 +25,29 @@ createRoot(document.getElementById('root')).render(
     </AuthProvider>
   </StrictMode>,
 )
+
+// Registrar Service Worker para PWA SOLO en build de producción.
+// En desarrollo (pnpm dev) el SW con CacheFirst interfiere: sirve bundles
+// viejos y satura el túnel al precachear, rompiendo fetch() (geofence, reportes).
+// La PWA se prueba con `pnpm build && pnpm preview`.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then((registration) => {
+        console.log('✅ Service Worker registrado con éxito:', registration.scope);
+      })
+      .catch((error) => {
+        console.error('❌ Error al registrar el Service Worker:', error);
+      });
+  });
+} else if ('serviceWorker' in navigator) {
+  // En desarrollo: desregistrar cualquier SW previo y limpiar cachés para no
+  // seguir sirviendo código viejo desde una instalación anterior.
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((reg) => reg.unregister());
+  });
+  if (window.caches) {
+    caches.keys().then((claves) => claves.forEach((c) => caches.delete(c)));
+  }
+}
+
