@@ -28,13 +28,22 @@ function MapPage() {
   React.useEffect(() => {
     const handleShowDetail = (e) => setSelectedReportId(e.detail.id);
     const handleContinueEvent = () => handleContinue();
+    const handleOpenOptions = () => setShowMapOptions(true);
+    const handleOpenFilters = () => setShowFilters(true);
+    const handleOpenCreate = () => handleFabClick();
 
     window.addEventListener('map:show-detail', handleShowDetail);
     window.addEventListener('map:continue-report', handleContinueEvent);
+    window.addEventListener('map:open-options', handleOpenOptions);
+    window.addEventListener('map:open-filters', handleOpenFilters);
+    window.addEventListener('map:open-create', handleOpenCreate);
     
     return () => {
       window.removeEventListener('map:show-detail', handleShowDetail);
       window.removeEventListener('map:continue-report', handleContinueEvent);
+      window.removeEventListener('map:open-options', handleOpenOptions);
+      window.removeEventListener('map:open-filters', handleOpenFilters);
+      window.removeEventListener('map:open-create', handleOpenCreate);
     };
   }, [user, selectedCoords, isInside]);
 
@@ -75,11 +84,27 @@ function MapPage() {
       return;
     }
     
+    // Si estamos sin conexión, realizar la validación únicamente con el geofencing local
+    if (!navigator.onLine) {
+      if (isInside) {
+        setShowReportForm(true);
+      } else {
+        window.dispatchEvent(new CustomEvent('toast:show', {
+          detail: {
+            variant: 'error',
+            title: 'Fuera de zona',
+            message: 'La ubicación seleccionada está fuera del límite del DMQ.'
+          }
+        }));
+      }
+      return;
+    }
+    
     setIsValidating(true);
     try {
       // I5: Doble validación con el servidor
       const response = await fetch(
-        `http://localhost:8000/api/geo/validate?lat=${selectedCoords.lat}&lng=${selectedCoords.lng}`
+        `/api/geo/validate?lat=${selectedCoords.lat}&lng=${selectedCoords.lng}`
       );
       const data = await response.json();
 
