@@ -3,6 +3,16 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
+## [2026-05-28] — Incremento 6: Soft-delete y base de Modo Anónimo (backend)
+
+### Añadido
+- **Migración Alembic combinada** (`a1b2c3d4e5f6`): añade a `reports` las columnas `deleted_at` (timestamptz, nullable — DT-007) y `es_anonimo` (boolean, NOT NULL, default `false` — Eje 1).
+- **Modo Anónimo (seudonimato) en backend**: `es_anonimo` soportado en el modelo `Report`, en los esquemas `ReportCreate`/`ReportOut` y en `POST /api/reports/`. En `GET /api/reports/{id}` se oculta `user_id` cuando el reporte es anónimo.
+
+### Cambiado
+- **Borrado lógico (DT-007)**: `DELETE /api/reports/{id}` ahora marca `deleted_at = now()` en lugar de eliminar físicamente, preservando el linaje del dato.
+- **Lectores filtran `deleted_at IS NULL`**: `GET /api/reports/geojson`, `GET /api/reports/{id}` y `GET /api/reports/mine` excluyen reportes borrados.
+
 ## [2026-05-13] — Mejora de Interfaz de Detalle de Reporte
 
 ### Añadido

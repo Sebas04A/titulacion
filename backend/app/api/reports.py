@@ -41,7 +41,10 @@ def get_reports_geojson(
     from sqlalchemy import func
     from datetime import datetime, timedelta
 
-    query = db.query(Report, Category).join(Category).filter(Report.estado == 'activo')
+    query = db.query(Report, Category).join(Category).filter(
+        Report.estado == 'activo',
+        Report.deleted_at.is_(None)
+    )
 
     # Filtro por Bounding Box
     if all(v is not None for v in [n, s, e, w]):
@@ -118,7 +121,10 @@ def get_my_reports(
     Retorna los reportes creados por el usuario autenticado,
     ordenados por fecha de creación descendente.
     """
-    reports = db.query(Report).filter(Report.user_id == current_user.id).order_by(Report.fecha_reporte.desc()).all()
+    reports = db.query(Report).filter(
+        Report.user_id == current_user.id,
+        Report.deleted_at.is_(None)
+    ).order_by(Report.fecha_reporte.desc()).all()
     
     # Extraer lat/lng para cada reporte para cumplir con el schema ReportOut
     for report in reports:
@@ -136,15 +142,22 @@ def get_report(
     """
     Retorna los detalles de un reporte específico.
     """
-    report = db.query(Report).filter(Report.id == id).first()
+    report = db.query(Report).filter(
+        Report.id == id,
+        Report.deleted_at.is_(None)
+    ).first()
     if not report:
         raise HTTPException(status_code=404, detail="Reporte no encontrado")
-    
+
     # Extraer lat/lng para el schema ReportOut
     point = to_shape(report.location)
     report.lat = point.y
     report.lng = point.x
-    
+
+    # Seudonimato: en lectura pública no exponer el vínculo con el creador
+    if report.es_anonimo:
+        report.user_id = None
+
     return report
 
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -156,18 +169,23 @@ def delete_report(
     """
     Elimina un reporte si pertenece al usuario autenticado.
     """
-    report = db.query(Report).filter(Report.id == id).first()
-    
+    report = db.query(Report).filter(
+        Report.id == id,
+        Report.deleted_at.is_(None)
+    ).first()
+
     if not report:
         raise HTTPException(status_code=404, detail="Reporte no encontrado")
-        
+
     if report.user_id != current_user.id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, 
+            status_code=status.HTTP_403_FORBIDDEN,
             detail="No tienes permiso para eliminar este reporte"
         )
-        
-    db.delete(report)
+
+    # DT-007: borrado lógico, preserva el linaje del dato
+    from sqlalchemy import func
+    report.deleted_at = func.now()
     db.commit()
     return None
 
@@ -181,6 +199,7 @@ async def create_report(
     category_id: int = Form(...),
     lat: float = Form(...),
     lng: float = Form(...),
+    es_anonimo: bool = Form(False),
     foto: Optional[UploadFile] = File(None)
 ):
     """
@@ -223,6 +242,7 @@ async def create_report(
         descripcion=descripcion,
         location=from_shape(Point(lng, lat), srid=4326),
         foto_url=foto_url,
+        es_anonimo=es_anonimo,
         # direccion_texto se llenará con geocodificación inversa si es necesario en el server
         estado="activo"
     )

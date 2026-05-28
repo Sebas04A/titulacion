@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, func
+from sqlalchemy import Column, String, Integer, DateTime, Boolean, ForeignKey, func
 from sqlalchemy.dialects.postgresql import UUID
 from geoalchemy2 import Geometry
 from app.models.base import Base
@@ -15,6 +15,8 @@ class Report(Base):
     foto_url = Column(String, nullable=True)
     direccion_texto = Column(String(255), nullable=True)
     estado = Column(String(15), nullable=False, default="activo")
+    es_anonimo = Column(Boolean, nullable=False, server_default=func.false())
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
     fecha_reporte = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

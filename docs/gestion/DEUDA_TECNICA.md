@@ -14,10 +14,53 @@ Cada ítem tiene: de dónde viene, para cuándo está previsto, y qué hay que h
 | DT-003 | Conectar botón "Ver detalles" del popup del mapa | I3 | I4 | `frontend/src/components/Map/ReportsLayer.jsx` |
 | DT-004 | Mejoras generales de UI/UX en el mapa base | I3 | Post-MVP | Varios (tokens, sombras, contrastes, etc.) |
 | DT-006 | Estandarización y definición final de categorías | I3 | I4 | Varios (mocks, backend, iconos) |
+| DT-008 | Reverse-geocoding en creación offline (resolver dirección al sincronizar) | I4 | I6 | Cola `pending_reports` / lógica de sync PWA |
+| DT-009 | Escala gráfica dinámica en el mapa (`<ScaleControl />`) | I3 | I6 | `frontend/src/components/Map/BaseMap.jsx` |
 
 ---
 
 ## Detalle
+
+### DT-009 — Escala gráfica dinámica en el mapa
+
+**Contexto**: El mapa no muestra una escala gráfica (barra de distancia), elemento estándar de usabilidad cartográfica.
+
+**Por qué se difirió**: En I3 el foco fue el core del mapa (GPS, geofencing, clustering); los controles secundarios quedaron fuera.
+
+**Qué hacer**: Usar el componente declarativo de `react-map-gl/maplibre`, **no** la API cruda `new maplibregl.ScaleControl`. `BaseMap.jsx` ya usa `react-map-gl/maplibre`, que expone `<ScaleControl />` como componente. Montarlo dentro de `<Map>`:
+```jsx
+import { ScaleControl } from 'react-map-gl/maplibre';
+// dentro de <Map> ...
+<ScaleControl maxWidth={80} unit="metric" position="bottom-left" />
+```
+
+---
+
+### DT-008 — Reverse-geocoding en creación offline
+
+**Contexto**: La geocodificación inversa (resolver `direccion_texto` a partir de coordenadas) introducida en I3/I4 requiere red. Un reporte creado **sin conexión** no puede resolver la dirección en el momento.
+
+**Por qué se difirió**: La creación offline no existe hasta I6 (cola `pending_reports`). Antes de I6 no había escenario offline que corregir.
+
+**Qué hacer en I6**: Al crear un reporte sin conexión, guardar solo las coordenadas en `pending_reports`. Resolver `direccion_texto` **al momento de sincronizar** (online), antes o durante el envío al backend.
+
+---
+
+### DT-007 — Borrado lógico (soft-delete) de reportes
+
+**Contexto**: `delete_report` en `backend/app/api/reports.py` (línea ~170) hace una eliminación física (`db.delete(report)`). Esto destruye el registro y rompe el linaje del dato y cualquier auditoría futura.
+
+**Por qué se difirió**: En I4 el objetivo era el CRUD funcional; el borrado físico fue la vía simple. El borrado lógico se vuelve necesario al introducir confirmaciones/linaje en I7.
+
+**Criterio único de verdad**: `deleted_at` es el ÚNICO indicador de borrado. NO usar también `estado="eliminado"` — mantener dos campos para el mismo hecho los desincroniza. El campo `estado` queda para el ciclo de vida del incidente (activo/resuelto/etc.), no para el borrado.
+
+**Qué hacer en I6** (junto con la migración de Modo Anónimo, ver `I6_PWA_OFFLINE.md`):
+- Migración Alembic: añadir `deleted_at` (DateTime con zona horaria, nullable=True, default NULL) a `reports`.
+- Modelo SQLAlchemy `Report`: incluir la columna `deleted_at`.
+- `delete_report`: reemplazar `db.delete(report)` por `report.deleted_at = func.now()`.
+- **Filtrar `deleted_at IS NULL` en TODOS los lectores**: `GET /api/reports/geojson`, `GET /api/reports/{id}`, `GET /api/reports/mine`, y el nuevo `proximity-check` de I7. Es fácil olvidar uno — revisar la lista completa.
+
+---
 
 ### DT-006 — Estandarización y definición final de categorías
 
@@ -92,3 +135,4 @@ if (!user) {
 |----|-------|------------|-------------|
 | DT-001 | 2026-05-07 | I3 | Implementado `LoginPrompt` y guard en el FAB de `MapPage`. |
 | DT-005 | 2026-05-08 | I3 | Implementada interacción de pulsación larga (Long Press) para marcar posición. |
+| DT-007 | 2026-05-28 | I6 | Borrado lógico con `deleted_at` (migración `a1b2c3d4e5f6`); `delete_report` usa `func.now()` y los lectores filtran `deleted_at IS NULL`. |

@@ -22,11 +22,12 @@ class ReportBase(BaseModel):
     lng: float = Field(..., ge=-180, le=180)
 
 class ReportCreate(ReportBase):
-    pass
+    es_anonimo: bool = False
 
 class ReportOut(BaseModel):
     id: UUID
-    user_id: UUID
+    user_id: Optional[UUID] = None  # se oculta cuando es_anonimo en lecturas públicas
+    es_anonimo: bool = False
     category_id: int
     category: Optional[CategoryOut] = None
     titulo: str
