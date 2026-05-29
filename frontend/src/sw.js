@@ -33,9 +33,36 @@ const CACHE_REPORTS = 'uio-reports';
 const CACHE_IMAGES = 'uio-images';
 const CACHE_TILES = 'uio-tiles';
 
+// URL del mapa base local (PMTiles). Se cachea ENTERO en el install para que
+// el mapa funcione 100% offline; las peticiones por rango (206) se sirven luego
+// desde este archivo completo vía RangeRequestsPlugin.
+const PMTILES_URL = '/tiles/quito.pmtiles';
+
 // 1. Precache del app shell + assets con hash (inyectado por vite-plugin-pwa).
-//    El pmtiles de 21 MB queda excluido por maximumFileSizeToCacheInBytes.
+//    El pmtiles de 21 MB se gestiona aparte (abajo), no aquí.
 precacheAndRoute(self.__WB_MANIFEST);
+
+// 1b. Descargar el PMTiles COMPLETO (sin Range → respuesta 200) y guardarlo,
+//     para poder servir los rangos offline. Es ~21 MB: se baja una sola vez.
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const cache = await caches.open(CACHE_TILES);
+        const existe = await cache.match(PMTILES_URL);
+        if (!existe) {
+          const respuesta = await fetch(PMTILES_URL, { cache: 'no-store' });
+          if (respuesta.ok && respuesta.status === 200) {
+            await cache.put(PMTILES_URL, respuesta.clone());
+          }
+        }
+      } catch (e) {
+        // Sin conexión o fallo de red: se reintentará bajo demanda en runtime.
+        console.warn('No se pudo precachear el mapa base offline:', e);
+      }
+    })()
+  );
+});
 
 // 2. Fallback de navegación SPA → index.html (permite abrir la app offline).
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
@@ -47,7 +74,9 @@ registerRoute(
   new CacheFirst({
     cacheName: CACHE_TILES,
     plugins: [
-      new CacheableResponsePlugin({ statuses: [0, 200, 206] }),
+      // Solo cacheamos respuestas completas (200). Las 206 NO se cachean
+      // (la Cache API las rechaza); los rangos se sirven desde el 200 completo.
+      new CacheableResponsePlugin({ statuses: [200] }),
       new RangeRequestsPlugin(),
     ],
   })
