@@ -95,3 +95,9 @@ HU-15 | HU-16 | HU-17
 - Workbox (de Google) simplifica enormemente la gestión del Service Worker
 - Probar en Chrome DevTools > Application > Service Workers
 - Simular offline con DevTools > Network > Offline
+
+## Validación
+- **2026-05-31 — Validado en celular** (vía túnel HTTPS `cloudflared`): instalación
+  (A2HS), apertura standalone, mapa base 100% offline y sincronización de cola
+  confirmados por el usuario. SW migrado a vite-plugin-pwa (ver ADR-014).
+- Pendiente no bloqueante: Google Login tras túnel de URL rotativa (DT-010).

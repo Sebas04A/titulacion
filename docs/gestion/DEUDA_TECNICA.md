@@ -14,12 +14,24 @@ Cada ítem tiene: de dónde viene, para cuándo está previsto, y qué hay que h
 | DT-003 | Conectar botón "Ver detalles" del popup del mapa | I3 | I4 | `frontend/src/components/Map/ReportsLayer.jsx` |
 | DT-004 | Mejoras generales de UI/UX en el mapa base | I3 | Post-MVP | Varios (tokens, sombras, contrastes, etc.) |
 | DT-006 | Estandarización y definición final de categorías | I3 | I4 | Varios (mocks, backend, iconos) |
+| DT-010 | Google Login no funciona tras túnel de URL rotativa | I6 | Antes de la defensa | Google Cloud Console (orígenes autorizados) + named tunnel |
 
 ---
 
 ## Detalle
 
-### DT-009 — Escala gráfica dinámica en el mapa
+### DT-010 — Google Login tras túnel HTTPS
+
+**Origen**: I6 (pruebas de la PWA en celular). **Para**: antes de la defensa.
+
+Al probar la PWA en el celular vía `cloudflared tunnel`, Google Login falla con
+`GSI_LOGGER: origin not allowed`: el dominio `*.trycloudflare.com` no está
+autorizado en Google Cloud Console y, además, los túneles rápidos rotan de URL
+en cada reconexión. El resto de la app funciona offline y online sin problema.
+
+**Qué hay que hacer**: montar un **Cloudflare named tunnel** con dominio fijo y
+**autorizar ese origen** en Google Cloud Console (OAuth → orígenes de JavaScript
+autorizados). No es un bug de código: es configuración de despliegue/credenciales.
 
 **Contexto**: El mapa no muestra una escala gráfica (barra de distancia), elemento estándar de usabilidad cartográfica.
 
