@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   AlertCircle, 
   Camera, 
@@ -15,10 +15,12 @@ import {
   ChevronLeft,
   Image as ImageIcon,
   MapPin,
-  Send
+  Send,
+  EyeOff
 } from 'lucide-react';
 import imageCompression from 'browser-image-compression';
 import reportService from '../../services/reportService';
+import offlineService from '../../services/offlineService';
 import Chip from '../UI/Chip/Chip';
 import FormField from '../UI/FormField/FormField';
 import Input from '../UI/Input/Input';
@@ -46,7 +48,8 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
     titulo: '',
     descripcion: '',
     category_id: null,
-    foto: null
+    foto: null,
+    es_anonimo: localStorage.getItem('global_anonymous') === 'true'
   });
   
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -58,7 +61,7 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
       try {
         const data = await reportService.getCategories();
         setCategories(data);
-      } catch (err) {
+      } catch {
         setError('No se pudieron cargar las categorías.');
       } finally {
         setLoadingCategories(false);
@@ -90,6 +93,7 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
         maxSizeMB: 0.5,
         maxWidthOrHeight: 1280,
         useWebWorker: true,
+        preserveExif: false, // Forzar la eliminación de metadatos GPS/fecha para privacidad de LOPDP
       };
       
       const compressedFile = await imageCompression(file, options);
@@ -134,15 +138,77 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
       submission.append('category_id', formData.category_id);
       submission.append('lat', initialCoords.lat);
       submission.append('lng', initialCoords.lng);
+      submission.append('es_anonimo', formData.es_anonimo);
       
       if (formData.foto) {
         submission.append('foto', formData.foto);
       }
 
-      await reportService.createReport(submission);
-      window.dispatchEvent(new Event('report:created'));
+      if (navigator.onLine) {
+        await reportService.createReport(submission);
+        window.dispatchEvent(new Event('report:created'));
+        
+        window.dispatchEvent(new CustomEvent('toast:show', {
+          detail: {
+            variant: 'success',
+            title: 'Reporte Creado',
+            message: 'Tu reporte ha sido publicado para la comunidad.'
+          }
+        }));
+      } else {
+        // Guardar reporte offline en IndexedDB
+        await offlineService.savePendingReport({
+          titulo: formData.titulo,
+          descripcion: formData.descripcion || '',
+          category_id: formData.category_id,
+          lat: initialCoords.lat,
+          lng: initialCoords.lng,
+          es_anonimo: formData.es_anonimo
+        }, formData.foto);
+
+        // Notificar creación offline
+        window.dispatchEvent(new Event('report:queued'));
+        
+        window.dispatchEvent(new CustomEvent('toast:show', {
+          detail: {
+            variant: 'warning',
+            title: 'Guardado Offline',
+            message: 'Reporte guardado localmente. Se sincronizará automáticamente al recuperar la conexión.'
+          }
+        }));
+      }
+      
       onSuccess?.();
     } catch (err) {
+      console.error('Error al enviar el reporte:', err);
+      
+      // Fallback a IndexedDB ante problemas de red
+      if (!navigator.onLine || err.message === 'Network Error' || err.code === 'ERR_NETWORK') {
+        try {
+          await offlineService.savePendingReport({
+            titulo: formData.titulo,
+            descripcion: formData.descripcion || '',
+            category_id: formData.category_id,
+            lat: initialCoords.lat,
+            lng: initialCoords.lng,
+            es_anonimo: formData.es_anonimo
+          }, formData.foto);
+          
+          window.dispatchEvent(new Event('report:queued'));
+          window.dispatchEvent(new CustomEvent('toast:show', {
+            detail: {
+              variant: 'warning',
+              title: 'Guardado Offline',
+              message: 'Fallo de red detectado. Tu reporte ha sido guardado localmente para posterior sincronización.'
+            }
+          }));
+          onSuccess?.();
+          return;
+        } catch (dbErr) {
+          console.error('Error al guardar reporte offline:', dbErr);
+        }
+      }
+      
       const msg = err.response?.data?.detail || 'Error al enviar el reporte. Revisa tu conexión.';
       setError(msg);
     } finally {
@@ -161,7 +227,7 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
     );
   }
 
-  const StepIndicator = () => {
+  const renderStepIndicator = () => {
     const stepColor = selectedCategory?.color_hex || 'var(--color-primary)';
     const stepColorTransparent = `${selectedCategory?.color_hex || '#1d4ed8'}33`;
 
@@ -177,7 +243,7 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
     );
   };
 
-  const SelectedCategoryHeader = () => {
+  const renderSelectedCategoryHeader = () => {
     if (step === 1 || !selectedCategory) return null;
     
     return (
@@ -347,6 +413,50 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
               </div>
             </div>
 
+            {formData.es_anonimo ? (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-3)',
+                padding: 'var(--space-3) var(--space-4)',
+                backgroundColor: 'var(--color-primary-soft)',
+                borderRadius: 'var(--radius-md)',
+                marginTop: 'var(--space-4)',
+                border: '1px solid var(--color-primary)'
+              }}>
+                <EyeOff size={18} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)', color: 'var(--color-primary)' }}>
+                    Reporte Anónimo
+                  </span>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                    Este reporte se subirá de forma anónima según tu configuración de privacidad global.
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--space-3)',
+                padding: 'var(--space-3) var(--space-4)',
+                backgroundColor: 'var(--color-surface)',
+                borderRadius: 'var(--radius-md)',
+                marginTop: 'var(--space-4)',
+                border: '1px solid var(--color-border)'
+              }}>
+                <Info size={18} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)', color: 'var(--color-text)' }}>
+                    Reporte Público
+                  </span>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                    Tu nombre de usuario se mostrará públicamente en este reporte.
+                  </span>
+                </div>
+              </div>
+            )}
+
             {error && (
               <div className="banner banner--danger" style={{ marginTop: 'var(--space-4)' }}>
                 <AlertCircle size={18} />
@@ -366,9 +476,9 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
       <div className="report-form__header">
         <div className="report-form__title-row">
           <h2 className="report-form__main-title">Nuevo Reporte</h2>
-          <SelectedCategoryHeader />
+          {renderSelectedCategoryHeader()}
         </div>
-        <StepIndicator />
+        {renderStepIndicator()}
       </div>
 
       <div className="report-form__body">

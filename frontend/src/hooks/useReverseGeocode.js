@@ -17,6 +17,12 @@ export const useReverseGeocode = (coords, debounceMs = 1000) => {
       return;
     }
 
+    if (!navigator.onLine) {
+      setAddress('');
+      setLoading(false);
+      return;
+    }
+
     // Debounce para cumplir con la política de uso de Nominatim
     const timer = setTimeout(async () => {
       setLoading(true);
@@ -30,8 +36,10 @@ export const useReverseGeocode = (coords, debounceMs = 1000) => {
           // Si falla o no hay datos, dejamos que el usuario edite manualmente
           setAddress('');
         }
-      } catch (error) {
-        console.error('Error fetching address:', error);
+      } catch {
+        // Sin conexión o Nominatim inalcanzable: no es un error de la app,
+        // el usuario puede escribir la dirección manualmente.
+        console.info('No se pudo resolver la dirección (sin conexión); entrada manual disponible.');
         setAddress('');
       } finally {
         setLoading(false);

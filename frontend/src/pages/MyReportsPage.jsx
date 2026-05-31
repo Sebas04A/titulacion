@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, ArrowLeft, Plus } from 'lucide-react';
+import { FileText, ArrowLeft, Plus, AlertTriangle } from 'lucide-react';
 import reportService from '../services/reportService';
 import ReportListItem from '../components/Report/ReportListItem';
 import Spinner from '../components/UI/Spinner/Spinner';

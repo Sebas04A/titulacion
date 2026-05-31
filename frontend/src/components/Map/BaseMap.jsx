@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import Map, { Source, Layer, GeolocateControl, Marker, Popup } from 'react-map-gl/maplibre';
+import Map, { Source, Layer, GeolocateControl, Marker, Popup, ScaleControl } from 'react-map-gl/maplibre';
 import { useTheme } from '../../hooks/useTheme';
 import { useMap } from '../../context/MapContext';
 import { getMapStyle } from './mapStyles';
@@ -273,6 +273,8 @@ const BaseMap = ({ children, className, selectionMode = false, ...props }) => {
         )}
 
           <ReportsLayer />
+          
+          <ScaleControl maxWidth={80} unit="metric" position="bottom-left" />
           
           {children}
         </Map>

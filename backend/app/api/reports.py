@@ -200,6 +200,7 @@ async def create_report(
     lat: float = Form(...),
     lng: float = Form(...),
     es_anonimo: bool = Form(False),
+    direccion_texto: Optional[str] = Form(None),
     foto: Optional[UploadFile] = File(None)
 ):
     """
@@ -243,7 +244,7 @@ async def create_report(
         location=from_shape(Point(lng, lat), srid=4326),
         foto_url=foto_url,
         es_anonimo=es_anonimo,
-        # direccion_texto se llenará con geocodificación inversa si es necesario en el server
+        direccion_texto=direccion_texto,
         estado="activo"
     )
     

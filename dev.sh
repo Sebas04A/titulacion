@@ -7,7 +7,13 @@ set -uo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUN_DIR="$PROJECT_DIR/.dev"
 COMPOSE_FILE="$PROJECT_DIR/infrastructure/docker-compose.yml"
-MICROMAMBA="/home/sebas/Apps/micromamba/micromamba"
+if command -v micromamba &> /dev/null; then
+  MICROMAMBA="$(command -v micromamba)"
+elif [ -f "/home/sebas/.local/bin/micromamba" ]; then
+  MICROMAMBA="/home/sebas/.local/bin/micromamba"
+else
+  MICROMAMBA="/home/sebas/Apps/micromamba/micromamba"
+fi
 
 # ── Colores ──────────────────────────────────────────────────────────────────
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; NC='\033[0m'
@@ -44,7 +50,7 @@ cmd_start() {
   # 2. Backend
   info "Iniciando backend (FastAPI)..."
   (cd "$PROJECT_DIR/backend" && "$MICROMAMBA" run -n reportes-quito \
-    uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload \
+    python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload \
     >> "$RUN_DIR/backend.log" 2>&1) &
   echo $! > "$RUN_DIR/backend.pid"
   if wait_for_http "http://localhost:8000/api/health"; then

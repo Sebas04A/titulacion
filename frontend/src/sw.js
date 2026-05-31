@@ -82,12 +82,27 @@ registerRoute(
   })
 );
 
+// Plugin: si no hay red NI caché para una petición de datos, responde un 503
+// controlado (FeatureCollection vacío) en lugar de dejar una promesa rechazada
+// ("Uncaught no-response") visible en consola. El cliente (axios) recibe el 503,
+// lo trata como error y cae a su propia caché de IndexedDB (offlineService).
+const offlineDataFallbackPlugin = {
+  handlerDidError: async () =>
+    new Response(JSON.stringify({ type: 'FeatureCollection', features: [] }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+};
+
 // 4. Datos JSON de reportes/categorías: Stale-While-Revalidate.
 registerRoute(
   ({ url }) => url.pathname.includes('/api/reports') && !url.pathname.includes('/foto'),
   new StaleWhileRevalidate({
     cacheName: CACHE_REPORTS,
-    plugins: [new CacheableResponsePlugin({ statuses: [0, 200] })],
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [0, 200] }),
+      offlineDataFallbackPlugin,
+    ],
   })
 );
 

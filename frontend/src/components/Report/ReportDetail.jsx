@@ -41,8 +41,20 @@ const ReportDetail = ({ reportId, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [showImage, setShowImage] = useState(true);
 
   const { theme } = useTheme();
+
+  useEffect(() => {
+    // Detectar si la conexión es lenta usando Network Information API
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (connection) {
+      const isSlow = connection.saveData || ['slow-2g', '2g', '3g'].includes(connection.effectiveType);
+      if (isSlow) {
+        setShowImage(false); // No cargar automáticamente para ahorrar datos
+      }
+    }
+  }, []);
 
   const { setSelectedCoords } = useMap();
   const navigate = useNavigate();
@@ -129,21 +141,55 @@ const ReportDetail = ({ reportId, onClose }) => {
     >
 
       {/* ── Hero Image ─────────────────────────────────────────── */}
-      <div className="rd-hero">
-        <img
-          src={report.foto_url}
-          alt={report.titulo}
-          className="rd-hero__img"
-        />
-        <div className="rd-hero__gradient" />
+      {report.foto_url && (
+        <div className="rd-hero">
+          {showImage ? (
+            <img
+              src={report.foto_url}
+              alt={report.titulo}
+              className="rd-hero__img"
+            />
+          ) : (
+            <div 
+              className="rd-hero__placeholder-slow" 
+              onClick={() => setShowImage(true)} 
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: 'var(--color-surface)',
+                cursor: 'pointer',
+                gap: 'var(--space-2)',
+                padding: 'var(--space-4)',
+                textAlign: 'center'
+              }}
+              role="button"
+              tabIndex="0"
+              aria-label="Conexión lenta detectada. Toca para cargar la imagen"
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setShowImage(true)}
+            >
+              <AlertTriangle size={24} style={{ color: 'var(--color-warning)' }} />
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-semibold)', color: 'var(--color-text)' }}>
+                Conexión lenta detectada
+              </span>
+              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                Toca aquí para cargar la imagen y ahorrar datos
+              </span>
+            </div>
+          )}
+          <div className="rd-hero__gradient" />
 
-        <div className="rd-hero__badges">
-          <span className="rd-cat-badge" style={{ '--cat-color': cat.color }}>
-            {cat.icon}
-            {cat.label}
-          </span>
+          <div className="rd-hero__badges">
+            <span className="rd-cat-badge" style={{ '--cat-color': cat.color }}>
+              {cat.icon}
+              {cat.label}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Body ───────────────────────────────────────────────── */}
       <div className="rd-body">

@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import {
   motion, AnimatePresence, useReducedMotion,
   useMotionValue, animate as fmAnimate,
 } from 'framer-motion';
+import { X } from 'lucide-react';
 import { motionTokens, transitionWithA11y } from '../../../utils/motion';
 import '../../../styles/components/bottom-sheet.css';
 
@@ -17,6 +19,8 @@ import '../../../styles/components/bottom-sheet.css';
  *  - Solo se activa el drag si scrollTop===0 Y el dedo va hacia abajo.
  */
 const BottomSheet = ({ isOpen, onClose, title, children }) => {
+  const location = useLocation();
+  const isMap = location.pathname === '/' || location.pathname === '/map' || location.pathname === '/mapa';
   const shouldReduceMotion = useReducedMotion();
   const sheetRef   = useRef(null);
   const contentRef = useRef(null);
@@ -136,7 +140,7 @@ const BottomSheet = ({ isOpen, onClose, title, children }) => {
   const content = (
     <AnimatePresence>
       {isOpen && (
-        <div className="modal-overlay" onClick={onClose} aria-hidden={!isOpen}>
+        <div className={`modal-overlay ${isMap ? 'layout-map' : 'layout-container'}`} onClick={onClose} aria-hidden={!isOpen}>
           <motion.div
             ref={sheetRef}
             role="dialog"
@@ -155,11 +159,20 @@ const BottomSheet = ({ isOpen, onClose, title, children }) => {
               <div className="bottom-sheet__indicator" />
             </div>
 
-            {title && (
-              <div className="bottom-sheet__header">
+            <div className="bottom-sheet__header">
+              {title ? (
                 <h2 id="sheet-title" className="bottom-sheet__title">{title}</h2>
-              </div>
-            )}
+              ) : (
+                <div id="sheet-title" style={{ display: 'none' }} />
+              )}
+              <button 
+                className="bottom-sheet__close-btn" 
+                onClick={onClose}
+                aria-label="Cerrar"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
 
             <div ref={contentRef} className="bottom-sheet__content">
               {children}

@@ -36,7 +36,11 @@
 }
 
 .bottom-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 0 var(--space-5) var(--space-4);
+  gap: var(--space-3);
 }
 
 .bottom-sheet__title {
@@ -45,6 +49,30 @@
   font-size: var(--text-xl);
   color: var(--color-text);
   margin: 0;
+  flex: 1;
+}
+
+.bottom-sheet__close-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.bottom-sheet__close-btn:hover {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.bottom-sheet__close-btn:active {
+  transform: scale(0.95);
 }
 
 .bottom-sheet__content {
@@ -52,3 +80,58 @@
   overflow-y: auto;
   overscroll-behavior: contain; /* Evita que el scroll pase al body */
 }
+
+/* Soporte responsivo para pantallas de computadoras (desktop) */
+@media (min-width: 768px) {
+  /* Ocultar la barra de arrastre superior ya que no se usa en desktop */
+  .bottom-sheet__drag-handle {
+    display: none;
+  }
+
+  /* Ajustar el overlay para que sea sutil y translúcido en desktop */
+  .modal-overlay {
+    background-color: rgba(15, 23, 42, 0.25);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  /* En la vista de mapa: Panel Lateral Flotante a la izquierda */
+  .modal-overlay.layout-map {
+    justify-content: flex-start;
+    align-items: stretch; /* Alto completo */
+    padding: 80px 24px 24px 24px; /* Espacio para el TopBar (64px) + margen (16px) */
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    pointer-events: none; /* Permite cliquear e interactuar con el mapa */
+  }
+
+  .modal-overlay.layout-map .bottom-sheet {
+    position: relative;
+    width: 380px;
+    max-height: none;
+    height: 100%;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-xl);
+    pointer-events: auto; /* Sí intercepta clics dentro del panel */
+  }
+
+  /* En las vistas estándar (login, registro, historial): Modal Centrado */
+  .modal-overlay.layout-container {
+    justify-content: center;
+    align-items: center;
+    padding: var(--space-4);
+  }
+
+  .modal-overlay.layout-container .bottom-sheet {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    max-height: 80vh;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-xl);
+  }
+}
+

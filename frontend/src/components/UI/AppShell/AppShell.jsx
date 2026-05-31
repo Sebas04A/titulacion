@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { MapPin, LogIn } from 'lucide-react';
+import { MapPin, LogIn, Plus, SlidersHorizontal, Layers } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import Avatar from '../Avatar/Avatar';
 import Button from '../Button/Button';
@@ -42,6 +42,35 @@ const AppShell = ({ children }) => {
             <MapPin className="logo-icon" size={24} aria-hidden="true" />
             <span className="logo-text">ReportesQuito</span>
           </div>
+          
+          {isMap && (
+            <div className="top-bar-map-actions">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => window.dispatchEvent(new CustomEvent('map:open-options'))}
+                leftIcon={<Layers size={16} />}
+              >
+                Capas
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => window.dispatchEvent(new CustomEvent('map:open-filters'))}
+                leftIcon={<SlidersHorizontal size={16} />}
+              >
+                Filtros
+              </Button>
+              <Button 
+                variant="primary" 
+                size="sm" 
+                onClick={() => window.dispatchEvent(new CustomEvent('map:open-create'))}
+                leftIcon={<Plus size={16} />}
+              >
+                Reportar incidente
+              </Button>
+            </div>
+          )}
           
           <nav className="top-bar-actions">
             {user ? (

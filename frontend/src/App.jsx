@@ -11,9 +11,10 @@ import ResetPasswordPage from './pages/Auth/ResetPasswordPage'
 import ReportDeepLink from './pages/ReportDeepLink'
 import ProtectedRoute from './components/UI/ProtectedRoute'
 import { ToastProvider } from './components/UI/Toast/ToastProvider'
+import { ConnectionProvider } from './context/ConnectionContext'
 import UIPreview from './pages/Dev/UIPreview'
 import AppShell from './components/UI/AppShell/AppShell'
-import { useTheme } from './hooks/useTheme'
+import { ThemeProvider } from './context/ThemeContext';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || 'dummy-client-id';
 
@@ -44,41 +45,42 @@ const GlobalAuthListener = ({ children }) => {
 };
 
 function App() {
-  // Inicializar gestión de temas (data-theme en <html> y persistencia)
-  useTheme();
-
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <BrowserRouter>
-        <ToastProvider>
-          <GlobalAuthListener>
-            <AppShell>
-              <Routes>
-                {/* Rutas Públicas */}
-                <Route path="/" element={<MapPage />} />
-                <Route path="/mapa" element={<MapPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
-                <Route path="/reporte/:id" element={<ReportDeepLink />} />
-                
-                {/* Rutas de Desarrollo */}
-                {import.meta.env.DEV && (
-                  <Route path="/_dev/ui" element={<UIPreview />} />
-                )}
-                
-                {/* Rutas Protegidas */}
-                <Route element={<ProtectedRoute />}>
-                  <Route path="/profile" element={<ProfilePage />} />
-                  <Route path="/mis-reportes" element={<MyReportsPage />} />
-                </Route>
-              </Routes>
-            </AppShell>
-          </GlobalAuthListener>
-        </ToastProvider>
-      </BrowserRouter>
-    </GoogleOAuthProvider>
+    <ThemeProvider>
+      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+        <BrowserRouter>
+          <ToastProvider>
+            <ConnectionProvider>
+              <GlobalAuthListener>
+                <AppShell>
+                  <Routes>
+                    {/* Rutas Públicas */}
+                    <Route path="/" element={<MapPage />} />
+                    <Route path="/mapa" element={<MapPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
+                    <Route path="/reporte/:id" element={<ReportDeepLink />} />
+                    
+                    {/* Rutas de Desarrollo */}
+                    {import.meta.env.DEV && (
+                      <Route path="/_dev/ui" element={<UIPreview />} />
+                    )}
+                    
+                    {/* Rutas Protegidas */}
+                    <Route element={<ProtectedRoute />}>
+                      <Route path="/profile" element={<ProfilePage />} />
+                      <Route path="/mis-reportes" element={<MyReportsPage />} />
+                    </Route>
+                  </Routes>
+                </AppShell>
+              </GlobalAuthListener>
+            </ConnectionProvider>
+          </ToastProvider>
+        </BrowserRouter>
+      </GoogleOAuthProvider>
+    </ThemeProvider>
   )
 }
 

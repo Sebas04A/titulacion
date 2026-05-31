@@ -402,3 +402,12 @@
 .maplibregl-ctrl-attrib-inner {
   display: block !important;
 }
+
+/* Soporte responsivo para pantallas de computadoras (desktop) */
+@media (min-width: 768px) {
+  /* Ocultar el grupo de FABs móviles en desktop ya que se integran de forma premium en el TopBar */
+  .fab-group {
+    display: none !important;
+  }
+}
+

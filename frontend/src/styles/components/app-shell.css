@@ -120,4 +120,68 @@
   }
 }
 
+/* Ocultar acciones de mapa del TopBar en dispositivos móviles */
+.top-bar-map-actions {
+  display: none;
+}
+
+/* Mostrar acciones de mapa de forma premium en desktop */
+@media (min-width: 768px) {
+  .top-bar-map-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    /* Centrar perfectamente en el espacio libre del TopBar */
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--color-surface);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-full);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Los botones individuales del dock del TopBar */
+  .top-bar-map-actions button {
+    height: 34px !important;
+    border-radius: var(--radius-full) !important;
+    padding: 0 var(--space-4) !important;
+    font-weight: var(--weight-semibold) !important;
+    font-size: var(--text-sm) !important;
+    transition: all var(--motion-fast) var(--ease-out) !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--color-text-muted) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--space-2) !important;
+  }
+
+  /* Botones secundarios (Capas, Filtros) en Hover */
+  .top-bar-map-actions button:not(.btn--primary):hover {
+    background-color: var(--color-bg-elevated) !important;
+    color: var(--color-text) !important;
+    box-shadow: var(--shadow-sm) !important;
+  }
+
+  /* El botón primario (Reportar incidente) */
+  .top-bar-map-actions button.btn--primary {
+    background-color: var(--color-primary) !important;
+    color: var(--color-text-inverse) !important;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25) !important;
+  }
+
+  .top-bar-map-actions button.btn--primary:hover {
+    background-color: var(--color-primary-hover) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 6px 16px rgba(29, 78, 216, 0.35) !important;
+  }
+
+  .top-bar-map-actions button.btn--primary:active {
+    transform: translateY(0) !important;
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.2) !important;
+  }
+}
+
 
