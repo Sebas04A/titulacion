@@ -373,3 +373,28 @@ Se refactorizó el formulario (`ReportForm.jsx`) a un flujo de **Wizard de 4 pas
 - **UX**: Interfaz más limpia y enfocada.
 - **Identidad**: Integración dinámica del color y nombre de la categoría en el encabezado del wizard tras la selección.
 - **Navegación**: Implementación de un indicador de progreso (dots) y botones de navegación con validación por etapa.
+
+---
+
+## ADR-014: Arquitectura PWA con vite-plugin-pwa (injectManifest) y mapa base 100% offline
+
+**Fecha**: 2026-05-31
+**Estado**: Aceptada
+**Incremento**: I6 (refinamiento)
+
+### Contexto
+La primera implementación del Service Worker se hizo con un `sw.js` manual servido desde `public/` y Workbox vía CDN. Al probar la PWA en un celular real surgieron varios problemas: el SW corría también en `pnpm dev` con estrategia CacheFirst y servía el bundle viejo (los arreglos no se reflejaban); el precache atómico del PMTiles de ~21 MB saturaba el túnel y hacía fallar los `fetch()` concurrentes (`Failed to fetch`); la Cache API rechazaba las respuestas parciales `206` del PMTiles; y las URLs absolutas a `localhost:8000` rompían en el teléfono (localhost = el propio dispositivo).
+
+### Decisión
+Aprobada por el usuario. Se adoptan cinco medidas:
+1. **Migrar a `vite-plugin-pwa` en modo `injectManifest`**: el SW se escribe en `frontend/src/sw.js` y el plugin inyecta el manifiesto de precache (`self.__WB_MANIFEST`) en el build (`dist/sw.js`). Config: `registerType: autoUpdate`, `injectRegister: false`, `manifest: false`, `devOptions.enabled: false`.
+2. **SW solo en producción**: se registra vía `virtual:pwa-register` únicamente bajo `import.meta.env.PROD`; en dev se desregistran SW previos y se limpian cachés. La PWA se prueba SOLO en build de preview, nunca en `pnpm dev`.
+3. **Estrategias de caché Workbox**: App Shell + `data/dmq.geojson` por `precacheAndRoute`; `/api/reports` StaleWhileRevalidate (con fallback `503` controlado offline); fotos NetworkFirst; fallback de navegación SPA a `index.html`.
+4. **PMTiles offline completo**: en el evento `install` se descarga el archivo COMPLETO (respuesta `200`) al caché `uio-tiles`; en runtime se sirve por CacheFirst con `RangeRequestsPlugin` y `CacheableResponsePlugin({ statuses: [200] })`, de modo que los rangos `206` se resuelven desde el archivo completo cacheado y nunca se intenta cachear un `206`.
+5. **Rutas de API relativas (`/api`) + proxy de Vite**: el frontend usa rutas relativas y se apoya en `server.proxy` (activo también en `vite preview`), permitiendo exponer frontend + API por un solo túnel HTTPS (`cloudflared`).
+
+### Consecuencias
+- **Mapa base 100% offline**, a costa de una descarga única de ~21 MB al instalar (aceptado explícitamente).
+- El SW real ya NO vive en `public/`; se genera desde `src/sw.js` en cada build. No editar un `sw.js` en `public/`.
+- La PWA es portable tras cualquier túnel HTTPS con un único endpoint; útil para demostrar en celular.
+- **Limitación conocida**: Google Login no funciona tras un túnel de URL rotativa (`*.trycloudflare.com` no autorizado en Google Cloud Console). Para la defensa se recomienda un *named tunnel* con dominio fijo y autorizar el origen.

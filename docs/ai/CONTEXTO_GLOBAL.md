@@ -45,7 +45,7 @@ proyecto/
 ```
 
 ## Estado Actual del Desarrollo
-**Incremento activo**: I6 — PWA / Offline
+**Incremento activo**: I7 — Geocolaboración y Calidad
 Ver [ROADMAP.md](ROADMAP.md) para el plan completo.
 
 ## Reglas Críticas (¡NO ignorar!)

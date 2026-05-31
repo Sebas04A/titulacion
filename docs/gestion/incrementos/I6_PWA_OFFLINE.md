@@ -19,43 +19,43 @@ HU-15 | HU-16 | HU-17
 ## Tareas Técnicas
 
 ### Instalabilidad (RF-5.1)
-- [ ] Crear `manifest.json` completo
-  - [ ] Nombre, short_name, íconos (192x192, 512x512)
-  - [ ] `display: "standalone"`, `theme_color`, `background_color`
-- [ ] Registrar Service Worker en `main.jsx`
-- [ ] Verificar que aparezca prompt "Instalar aplicación"
+- [x] Crear `manifest.json` completo
+  - [x] Nombre, short_name, íconos (192x192, 512x512)
+  - [x] `display: "standalone"`, `theme_color`, `background_color`
+- [x] Registrar Service Worker en `main.jsx`
+- [x] Verificar que aparezca prompt "Instalar aplicación"
 
 ### Service Worker y Caché (RF-5.2)
-- [ ] Implementar Service Worker con estrategias:
-  - [ ] **Cache First**: HTML, CSS, JS, íconos
-  - [ ] **Stale-while-revalidate**: datos de reportes y mapa
-  - [ ] **Network First**: fotos de reportes
-- [ ] Cachear App Shell para carga <2s en 3G
-- [ ] Considerar usar **Workbox** para simplificar
+- [x] Implementar Service Worker con estrategias:
+  - [x] **Cache First**: HTML, CSS, JS, íconos
+  - [x] **Stale-while-revalidate**: datos de reportes y mapa
+  - [x] **Network First**: fotos de reportes
+- [x] Cachear App Shell para carga <2s en 3G
+- [x] Considerar usar **Workbox** para simplificar
 
 ### Visualización Offline (RF-5.3)
-- [ ] Implementar almacenamiento en **IndexedDB**
-  - [ ] Guardar últimos 50-100 reportes consultados
-  - [ ] Estructura: store `reports` con índice por `id`
-- [ ] Detectar `navigator.onLine` y cambios con evento `online`/`offline`
-- [ ] Indicador visual: "Modo fuera de línea — Mostrando datos guardados"
-- [ ] En modo offline, mostrar datos de IndexedDB en el mapa
+- [x] Implementar almacenamiento en **IndexedDB**
+  - [x] Guardar últimos 50-100 reportes consultados
+  - [x] Estructura: store `reports` con índice por `id`
+- [x] Detectar `navigator.onLine` y cambios con evento `online`/`offline`
+- [x] Indicador visual: "Modo fuera de línea — Mostrando datos guardados"
+- [x] En modo offline, mostrar datos de IndexedDB en el mapa
 
 ### Background Sync (RF-5.4)
-- [ ] Implementar cola de reportes pendientes en IndexedDB
-  - [ ] Store `pending_reports` con JSON + imagen como **Blob nativo** (IndexedDB soporta Blobs directamente; Base64 infla ~33% el almacenamiento y es innecesario)
-- [ ] Registrar tarea de Background Sync en Service Worker
-- [ ] Al recuperar conexión:
-  - [ ] Leer `pending_reports` de IndexedDB
-  - [ ] Enviar cada reporte al backend
-  - [ ] Vaciar cola tras éxito
-  - [ ] Notificación local: "Reporte subido exitosamente"
-- [ ] Indicador ámbar durante pendiente: "Guardado localmente. Pendiente de conexión"
+- [x] Implementar cola de reportes pendientes en IndexedDB
+  - [x] Store `pending_reports` con JSON + imagen como **Blob nativo** (IndexedDB soporta Blobs directamente; Base64 infla ~33% el almacenamiento y es innecesario)
+- [x] Registrar tarea de Background Sync en Service Worker
+- [x] Al recuperar conexión:
+  - [x] Leer `pending_reports` de IndexedDB
+  - [x] Enviar cada reporte al backend
+  - [x] Vaciar cola tras éxito
+  - [x] Notificación local: "Reporte subido exitosamente"
+- [x] Indicador ámbar durante pendiente: "Guardado localmente. Pendiente de conexión"
 
 ### Optimización Adaptativa (RF-5.5)
-- [ ] Detectar calidad de conexión (Network Information API)
-- [ ] Si conexión lenta: no cargar imágenes automáticamente
-- [ ] Priorizar carga del GeoJSON del DMQ (geofencing local)
+- [x] Detectar calidad de conexión (Network Information API)
+- [x] Si conexión lenta: no cargar imágenes automáticamente
+- [x] Priorizar carga del GeoJSON del DMQ (geofencing local)
 
 ### Ajustes de UX/UI y Flexibilidad (Polishing)
 - [x] Refactor de formulario a Wizard multi-pasos (4 pasos)
@@ -70,25 +70,25 @@ HU-15 | HU-16 | HU-17
 - [x] **Esquemas Pydantic**: soportar `es_anonimo` en `ReportCreate` y `ReportOut` (`backend/app/schemas/reports.py`).
 - [x] **Controlador**: ajustar `POST /api/reports/` para recibir `es_anonimo` desde el formulario y almacenarlo.
 - [x] **Anonimización en lectura**: en `GET /api/reports/{id}`, si `es_anonimo` es `True`, se oculta `user_id`. (`geojson` ya no expone datos del creador en sus properties.)
-- [ ] **Wizard frontend**: en `ReportForm.jsx` (Paso 4 — Confirmación), añadir un Switch *"Reportar en Modo Anónimo"* explicando que los datos personales no se vincularán públicamente.
-- [ ] **Envío de datos**: en `handleSubmit` de `ReportForm.jsx`, adjuntar `es_anonimo` al `FormData`.
-- [ ] **Limpieza de metadatos EXIF**: al procesar la foto con `browser-image-compression` (recodifica vía canvas, que descarta EXIF), **verificar** que el reencode ya elimina GPS/modelo/fecha; si no, forzarlo. Un reporte "anónimo" no debe filtrar la ubicación/dispositivo real del autor.
+- [x] **Wizard frontend**: en `ReportForm.jsx` (Paso 4 — Confirmación), añadir un Switch *"Reportar en Modo Anónimo"* explicando que los datos personales no se vincularán públicamente.
+- [x] **Envío de datos**: en `handleSubmit` de `ReportForm.jsx`, adjuntar `es_anonimo` al `FormData`.
+- [x] **Limpieza de metadatos EXIF**: al procesar la foto con `browser-image-compression` (recodifica vía canvas, que descarta EXIF), **verificar** que el reencode ya elimina GPS/modelo/fecha; si no, forzarlo. Un reporte "anónimo" no debe filtrar la ubicación/dispositivo real del autor.
 
 ### Correcciones al plan de sincronización (Eje 2 — §3 y §4)
-- [ ] **Sincronización multiplataforma (cubrir iOS)**: Background Sync API NO existe en iOS/Safari, así que no puede ser el mecanismo principal.
-  - [ ] Función central de **flush de la cola** que recorre `pending_reports` y reenvía cada reporte, vaciando los que tienen éxito.
-  - [ ] Disparar el flush desde: evento `online`, `visibilitychange`/foco de la app (clave en iOS al reabrir el PWA), montaje de `App.jsx`, y un botón manual de reintento.
-  - [ ] Usar `Background Sync API` solo como **mejora progresiva** donde exista (Chromium).
-- [ ] **Reverse-geocoding al sincronizar** (DT-008): resolver `direccion_texto` al momento de enviar la cola (online), no al crear offline.
+- [x] **Sincronización multiplataforma (cubrir iOS)**: Background Sync API NO existe en iOS/Safari, así que no puede ser el mecanismo principal.
+  - [x] Función central de **flush de la cola** que recorre `pending_reports` y reenvía cada reporte, vaciando los que tienen éxito.
+  - [x] Disparar el flush desde: evento `online`, `visibilitychange`/foco de la app (clave en iOS al reabrir el PWA), montaje de `App.jsx`, y un botón manual de reintento.
+  - [x] Usar `Background Sync API` solo como **mejora progresiva** donde exista (Chromium).
+- [x] **Reverse-geocoding al sincronizar** (DT-008): resolver `direccion_texto` al momento de enviar la cola (online), no al crear offline.
 
 
 ## Criterios de Aceptación
-- [ ] La PWA es instalable desde el navegador (A2HS)
-- [ ] Se abre sin barra de navegador (standalone)
-- [ ] App Shell carga en <2s incluso en 3G
-- [ ] Sin conexión: mapa muestra reportes cacheados + indicador offline
-- [ ] Un reporte creado offline se sincroniza automáticamente al volver la red
-- [ ] El usuario recibe notificación tras sincronización exitosa
+- [x] La PWA es instalable desde el navegador (A2HS)
+- [x] Se abre sin barra de navegador (standalone)
+- [x] App Shell carga en <2s incluso en 3G
+- [x] Sin conexión: mapa muestra reportes cacheados + indicador offline
+- [x] Un reporte creado offline se sincroniza automáticamente al volver la red
+- [x] El usuario recibe notificación tras sincronización exitosa
 
 ## Notas de Implementación
 - Consultar: [07_MOD5_PWA_OFFLINE.md](07_MOD5_PWA_OFFLINE.md)

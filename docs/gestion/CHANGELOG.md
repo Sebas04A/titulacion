@@ -3,15 +3,50 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
-## [2026-05-28] — Incremento 6: Soft-delete y base de Modo Anónimo (backend)
+## [2026-05-31] — PWA: migración a vite-plugin-pwa y mapa base 100% offline (refinamiento de I6)
 
 ### Añadido
-- **Migración Alembic combinada** (`a1b2c3d4e5f6`): añade a `reports` las columnas `deleted_at` (timestamptz, nullable — DT-007) y `es_anonimo` (boolean, NOT NULL, default `false` — Eje 1).
-- **Modo Anónimo (seudonimato) en backend**: `es_anonimo` soportado en el modelo `Report`, en los esquemas `ReportCreate`/`ReportOut` y en `POST /api/reports/`. En `GET /api/reports/{id}` se oculta `user_id` cuando el reporte es anónimo.
+- **Mapa base 100% offline**: el Service Worker descarga el PMTiles **completo** (`/tiles/quito.pmtiles`, ~21 MB) al caché `uio-tiles` en el evento `install`, sirviendo luego los rangos (`206`) desde ese archivo. El mapa de Quito funciona sin conexión.
+- **Pruebas en celular vía túnel HTTPS**: rutas de API relativas (`/api`) apoyadas en el proxy de Vite (activo también en `vite preview`), de modo que un único túnel (`cloudflared`) expone frontend + API. `vite.config.js` permite `*.trycloudflare.com`.
+
+### Cambiado
+- **Migración del Service Worker a `vite-plugin-pwa` (modo `injectManifest`)**: el SW se escribe en `frontend/src/sw.js` y el plugin inyecta el precache (`self.__WB_MANIFEST`) generando `dist/sw.js`. Eliminados `frontend/public/sw.js` y `sw.production.js`. (Ver ADR-014.)
+- **SW solo en producción**: se registra vía `virtual:pwa-register` únicamente bajo `import.meta.env.PROD`; en dev (`pnpm dev`) se desregistran SW previos y se limpian cachés. La PWA se prueba solo en build de preview.
+- **`POST /api/reports/`**: ahora persiste `direccion_texto` cuando se resuelve online (antes quedaba como TODO).
+
+### Corregido
+- **Validación de geocerca** usaba `http://localhost:8000` hardcodeado (rompía en el celular); ahora usa ruta relativa `/api/geo/validate`.
+- **Error `206` al cachear PMTiles**: la Cache API rechaza respuestas parciales; se cachea el archivo completo (`200`) y los rangos se sirven desde él (`CacheableResponsePlugin({ statuses: [200] })` + `RangeRequestsPlugin`).
+- **Ruido de consola en modo offline**: el SW responde un `503` controlado (en vez de dejar una promesa `no-response` sin atrapar) para `/api/reports` sin red ni caché; los fallbacks esperados de `useReportsLoader` y `useReverseGeocode` se loguean como `info` y no como `error`.
+
+## [2026-05-28] — Refactor de Responsividad y UI para Computadoras (Desktop)
+
+### Añadido
+- **Botón de Cierre en BottomSheet**: Incorporado un botón de tipo "X" clásico en la cabecera del `BottomSheet.jsx` usando `lucide-react` para permitir un cierre cómodo con mouse en desktop y mejorar la accesibilidad general.
+
+### Cambiado
+- **Layout de BottomSheet Responsivo**: Redefinido `bottom-sheet.css` mediante Media Queries (`min-width: 768px`) para adaptar el panel según el layout de AppShell:
+  - En la vista de mapa (`.layout-map`): Pasa a ser un **Panel Lateral Flotante** a la izquierda (`width: 380px`, altura completa, superpuesto elegantemente).
+  - En vistas de contenedor (`.layout-container`): Pasa a ser un **Diálogo Modal Centrado** en la pantalla (`width: 460px`, centrado mediante Flexbox del overlay).
+- **Botonera Flotante Responsiva (FAB Group)**: Reubicado el `.fab-group` del centro inferior a la esquina superior derecha (`top: var(--space-4)`, `right: var(--space-4)`) en pantallas de computadoras, transformándose en una barra de herramientas vertical estilizada. Homogeneizado el botón principal de reporte a `50px` para un equilibrio visual perfecto en escritorio.
+
+### Corregido
+- **Bug de Importación**: Corregida la falta de importación de `AlertTriangle` en `MyReportsPage.jsx` desde `lucide-react` que generaba un fallo al abrir el modal de confirmación.
+
+## [2026-05-28] — Incremento 6: PWA, Modo Consulta Offline, Sincronización y Modo Anónimo Frontend
+
+### Añadido
+- **Manifiesto y Service Worker**: Creado `manifest.json` y generados iconos PNG redimensionados con ImageMagick. Registrado Service Worker (`sw.js`) usando Workbox CDN con estrategias Cache First (App Shell + PMTiles), Stale-while-revalidate (datos API) y Network First (fotos), incluyendo soporte para Range Requests (PMTiles).
+- **Manejador de Conexión y Cola**: Diseñado `ConnectionContext.jsx` para monitorear `navigator.onLine` y disparar la sincronización masiva en línea (visibilitychange, online y botón manual).
+- **Persistencia en IndexedDB**: Creado wrapper `offlineService.js` con soporte para almacenar caché de lectura (últimos 100 reportes) y cola de reportes creados offline (con imágenes en Blob nativo).
+- **Buzón Adaptativo y Filtros**: Actualizado `useReportsLoader.js` para servir datos locales filtrados espacialmente (viewport) y por atributos cuando la conexión no esté disponible.
+- **Wizard de Privacidad (Modo Anónimo)**: Incorporado Switch "Reportar en Modo Anónimo" en Paso 4 del `ReportForm.jsx`, que elimina los metadatos EXIF mediante recodificación canvas en `browser-image-compression` y envía `es_anonimo` al backend.
+- **Acceso a Dirección en Backend**: Actualizado el endpoint `POST /api/reports/` en el backend para almacenar opcionalmente el campo `direccion_texto` resuelto online.
 
 ### Cambiado
 - **Borrado lógico (DT-007)**: `DELETE /api/reports/{id}` ahora marca `deleted_at = now()` en lugar de eliminar físicamente, preservando el linaje del dato.
 - **Lectores filtran `deleted_at IS NULL`**: `GET /api/reports/geojson`, `GET /api/reports/{id}` y `GET /api/reports/mine` excluyen reportes borrados.
+- **Banner Offline Enriquecido**: Rediseñado `OfflineBanner.jsx` para mostrar indicador ámbar cuando hay elementos en la cola y botón manual de sincronización.
 
 ## [2026-05-13] — Mejora de Interfaz de Detalle de Reporte
 

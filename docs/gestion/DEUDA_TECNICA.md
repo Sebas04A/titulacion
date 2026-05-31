@@ -14,8 +14,6 @@ Cada ítem tiene: de dónde viene, para cuándo está previsto, y qué hay que h
 | DT-003 | Conectar botón "Ver detalles" del popup del mapa | I3 | I4 | `frontend/src/components/Map/ReportsLayer.jsx` |
 | DT-004 | Mejoras generales de UI/UX en el mapa base | I3 | Post-MVP | Varios (tokens, sombras, contrastes, etc.) |
 | DT-006 | Estandarización y definición final de categorías | I3 | I4 | Varios (mocks, backend, iconos) |
-| DT-008 | Reverse-geocoding en creación offline (resolver dirección al sincronizar) | I4 | I6 | Cola `pending_reports` / lógica de sync PWA |
-| DT-009 | Escala gráfica dinámica en el mapa (`<ScaleControl />`) | I3 | I6 | `frontend/src/components/Map/BaseMap.jsx` |
 
 ---
 
@@ -136,3 +134,5 @@ if (!user) {
 | DT-001 | 2026-05-07 | I3 | Implementado `LoginPrompt` y guard en el FAB de `MapPage`. |
 | DT-005 | 2026-05-08 | I3 | Implementada interacción de pulsación larga (Long Press) para marcar posición. |
 | DT-007 | 2026-05-28 | I6 | Borrado lógico con `deleted_at` (migración `a1b2c3d4e5f6`); `delete_report` usa `func.now()` y los lectores filtran `deleted_at IS NULL`. |
+| DT-008 | 2026-05-28 | I6 | Geocodificación inversa resuelta dinámicamente en el bucle de sincronización en línea. |
+| DT-009 | 2026-05-28 | I6 | Añadido control dinámico `<ScaleControl />` al mapa base. |

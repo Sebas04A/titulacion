@@ -49,3 +49,6 @@ npm-debug.log*
 # --- Alembic ---
 # No ignorar migrations/, sí ignorar:
 backend/migrations/versions/*.pyc
+
+# Config local de Antigravity CLI (no versionar)
+.antigravitycli/
