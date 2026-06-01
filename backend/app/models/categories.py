@@ -10,3 +10,4 @@ class Category(Base):
     icono = Column(String(50), nullable=False)
     color_hex = Column(String(7), nullable=False)
     descripcion = Column(String, nullable=True)
+    radio_proximidad_m = Column(Integer, nullable=False, default=50, server_default="50")

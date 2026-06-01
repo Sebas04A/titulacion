@@ -1,16 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
 import json
 
 from app.database import get_db
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_current_user_optional
 from app.models.users import User
 from app.models.categories import Category
 from app.models.reports import Report
+from app.models.confirmations import Confirmation
+from app.models.comments import Comment
 from app.schemas.reports import ReportOut, CategoryOut
+from app.schemas.comments import CommentCreate, CommentOut
 from app.services.storage_service import storage_service
+from app.services.moderation import censor_text
 from geoalchemy2.shape import to_shape
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -131,16 +136,110 @@ def get_my_reports(
         point = to_shape(report.location)
         report.lat = point.y
         report.lng = point.x
+        report.user_nombre = current_user.nombre
         
     return reports
+
+
+@router.get("/proximity-check")
+def proximity_check(
+    lat: float,
+    lng: float,
+    category_id: int,
+    titulo: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Control de completitud (Mod6 - RF-6.1): busca reportes cercanos activos
+    de la misma categoria que puedan ser duplicados del reporte propuesto.
+    Retorna candidatos con sus niveles de confianza (alta/baja) segun el ADR-015.
+    """
+    import sqlalchemy as sa
+    from datetime import datetime, timezone
+    
+    # 1. Obtener la categoria y su radio
+    category = db.query(Category).filter(Category.id == category_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Categoría no encontrada")
+        
+    radio = category.radio_proximidad_m
+    
+    # 2. Subquery de ultima confirmacion (ultima actividad)
+    subq = db.query(
+        Confirmation.report_id,
+        func.max(Confirmation.created_at).label("last_confirm_at")
+    ).group_by(Confirmation.report_id).subquery()
+    
+    # 3. Query principal con PostGIS y pg_trgm
+    dist_col = func.ST_Distance(
+        sa.text("location::geography"),
+        sa.text("ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography")
+    ).label("dist_m")
+    
+    sim_col = func.similarity(Report.titulo, titulo if titulo else "").label("sim")
+    last_activity_col = func.coalesce(subq.c.last_confirm_at, Report.created_at).label("last_activity")
+    
+    query = db.query(
+        Report,
+        dist_col,
+        sim_col,
+        last_activity_col
+    ).outerjoin(subq, Report.id == subq.c.report_id).filter(
+        Report.category_id == category_id,
+        Report.deleted_at.is_(None),
+        Report.estado == 'activo',
+        sa.text("ST_DWithin(location::geography, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radio)"),
+        func.coalesce(subq.c.last_confirm_at, Report.created_at) >= func.now() - sa.text("INTERVAL '30 days'")
+    ).params(lng=lng, lat=lat, radio=radio)
+    
+    candidates_raw = query.all()
+    
+    # 4. Clasificar niveles de confianza (ADR-015)
+    candidates = []
+    
+    for r, dist_m, sim, last_activity in candidates_raw:
+        is_recent = False
+        if last_activity:
+            if last_activity.tzinfo:
+                delta = datetime.now(timezone.utc) - last_activity
+            else:
+                delta = datetime.utcnow() - last_activity
+            is_recent = delta.days <= 7
+            
+        sim_val = sim if sim is not None else 0.0
+        
+        # Criterio Alta Confianza (<=25m AND <=7 dias AND similarity >= 0.3)
+        is_high = (dist_m <= radio * 0.5) and is_recent and (sim_val >= 0.3)
+        confianza = "alta" if is_high else "baja"
+        
+        candidates.append({
+            "id": str(r.id),
+            "titulo": r.titulo,
+            "descripcion": r.descripcion,
+            "foto_url": r.foto_url,
+            "direccion_texto": r.direccion_texto,
+            "dist_m": round(dist_m, 2),
+            "similarity": round(sim_val, 3),
+            "confianza": confianza,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "last_activity": last_activity.isoformat() if last_activity else None
+        })
+        
+    # Reordenar por confianza (alta primero), luego similitud (descendente) y distancia (ascendente)
+    candidates.sort(key=lambda x: (x["confianza"] == "baja", -x["similarity"], x["dist_m"]))
+    
+    return candidates
+
 
 @router.get("/{id}", response_model=ReportOut)
 def get_report(
     id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """
     Retorna los detalles de un reporte específico.
+    Aplica validación ciega para geocolaboración (Mod6): no expone conteos si el usuario no ha votado.
     """
     report = db.query(Report).filter(
         Report.id == id,
@@ -154,9 +253,48 @@ def get_report(
     report.lat = point.y
     report.lng = point.x
 
+    # Obtener nombre del creador para exponer en la UI
+    creator = db.query(User).filter(User.id == report.user_id).first()
+    if creator:
+        if report.es_anonimo:
+            report.user_nombre = "Ciudadano Anónimo"
+        else:
+            report.user_nombre = creator.nombre
+    else:
+        report.user_nombre = "Ciudadano"
+
+    # Calcular autoría con el user_id real ANTES de aplicar el seudonimato,
+    # para que el autor de su propio reporte anónimo también vea los conteos.
+    is_author = bool(current_user and report.user_id == current_user.id)
+
     # Seudonimato: en lectura pública no exponer el vínculo con el creador
     if report.es_anonimo:
         report.user_id = None
+
+    # Lógica de Validación Ciega
+    user_vote = None
+    if current_user:
+        user_vote = db.query(Confirmation).filter(
+            Confirmation.report_id == id,
+            Confirmation.user_id == current_user.id
+        ).first()
+
+    if user_vote or is_author:
+        # Exponer conteos reales
+        report.user_voted = user_vote.voto if user_vote else None
+        report.confirmations_count = db.query(Confirmation).filter(
+            Confirmation.report_id == id,
+            Confirmation.voto == "confirmado"
+        ).count()
+        report.disputes_count = db.query(Confirmation).filter(
+            Confirmation.report_id == id,
+            Confirmation.voto == "disputado"
+        ).count()
+    else:
+        # Validación ciega: ocultar los conteos reales al usuario
+        report.user_voted = None
+        report.confirmations_count = None
+        report.disputes_count = None
 
     return report
 
@@ -260,3 +398,184 @@ async def create_report(
     response_data = ReportOut.model_validate(db_report)
     
     return response_data
+
+
+@router.post("/{id}/confirm", status_code=status.HTTP_200_OK)
+def confirm_report(
+    id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Registra una confirmación vecinal sobre el reporte (voto positivo).
+    El autor no puede confirmar su propio reporte.
+    Cada ciudadano solo puede votar una vez por reporte.
+    """
+    report = db.query(Report).filter(
+        Report.id == id,
+        Report.deleted_at.is_(None)
+    ).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
+
+    if report.user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes votar en tu propio reporte."
+        )
+
+    # Verificar si ya votó
+    existing_vote = db.query(Confirmation).filter(
+        Confirmation.report_id == id,
+        Confirmation.user_id == current_user.id
+    ).first()
+    if existing_vote:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ya has emitido tu voto para este reporte."
+        )
+
+    # Crear voto
+    db_vote = Confirmation(
+        user_id=current_user.id,
+        report_id=id,
+        voto="confirmado"
+    )
+    db.add(db_vote)
+    db.commit()
+
+    return {"message": "Reporte confirmado exitosamente."}
+
+
+@router.post("/{id}/dispute", status_code=status.HTTP_200_OK)
+def dispute_report(
+    id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Registra una disputa vecinal sobre el reporte (voto negativo).
+    El autor no puede disputar su propio reporte.
+    Cada ciudadano solo puede votar una vez por reporte.
+    Al superar un umbral (ADR-015: >= 3 disputas Y disputas > confirmaciones),
+    se marca el reporte para revisión de moderación.
+    """
+    report = db.query(Report).filter(
+        Report.id == id,
+        Report.deleted_at.is_(None)
+    ).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
+
+    if report.user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes votar en tu propio reporte."
+        )
+
+    # Verificar si ya votó
+    existing_vote = db.query(Confirmation).filter(
+        Confirmation.report_id == id,
+        Confirmation.user_id == current_user.id
+    ).first()
+    if existing_vote:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ya has emitido tu voto para este reporte."
+        )
+
+    # Crear voto
+    db_vote = Confirmation(
+        user_id=current_user.id,
+        report_id=id,
+        voto="disputado"
+    )
+    db.add(db_vote)
+    db.commit()
+
+    # Moderación interna automática (ADR-015)
+    confirmations = db.query(Confirmation).filter(
+        Confirmation.report_id == id,
+        Confirmation.voto == "confirmado"
+    ).count()
+    disputes = db.query(Confirmation).filter(
+        Confirmation.report_id == id,
+        Confirmation.voto == "disputado"
+    ).count()
+
+    if disputes >= 3 and disputes > confirmations:
+        report.estado = "revision"
+        db.commit()
+
+    return {"message": "Disputa registrada exitosamente."}
+
+
+@router.post("/{id}/comments", response_model=CommentOut)
+def create_comment(
+    id: UUID,
+    comment_in: CommentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Crea un comentario en un reporte específico (RF-6.3).
+    Aplica moderación de contenido (RF-6.5): censura palabras vetadas.
+    """
+    # 1. Verificar si el reporte existe y no está borrado
+    report = db.query(Report).filter(
+        Report.id == id,
+        Report.deleted_at.is_(None)
+    ).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
+
+    # 2. Moderar el contenido del comentario
+    contenido_moderado = censor_text(comment_in.contenido)
+
+    # 3. Crear el comentario
+    comment = Comment(
+        report_id=id,
+        user_id=current_user.id,
+        contenido=contenido_moderado
+    )
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+
+    # Añadir el nombre del usuario para el response schema
+    comment.user_nombre = current_user.nombre
+    return comment
+
+
+@router.get("/{id}/comments", response_model=List[CommentOut])
+def get_comments(
+    id: UUID,
+    skip: int = 0,
+    limit: int = 20,
+    db: Session = Depends(get_db)
+):
+    """
+    Retorna la lista de comentarios de un reporte con paginación (RF-6.3).
+    """
+    # 1. Verificar si el reporte existe y no está borrado
+    report = db.query(Report).filter(
+        Report.id == id,
+        Report.deleted_at.is_(None)
+    ).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Reporte no encontrado")
+
+    # 2. Query de comentarios uniéndolos con User para obtener user_nombre
+    comments_raw = db.query(
+        Comment,
+        User.nombre.label("user_nombre")
+    ).join(User, Comment.user_id == User.id).filter(
+        Comment.report_id == id
+    ).order_by(Comment.created_at.desc()).offset(skip).limit(limit).all()
+
+    comments = []
+    for c, user_nombre in comments_raw:
+        c.user_nombre = user_nombre
+        comments.append(c)
+
+    return comments

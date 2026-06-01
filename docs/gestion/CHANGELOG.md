@@ -3,6 +3,21 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
+## [2026-06-01] — Incremento 7: Geocolaboración y Calidad
+
+### Añadido
+- **Control de Completitud e Interfaz Proximidad**: En `ReportForm.jsx`, integración de sugerencias no bloqueantes cuando se detecta un reporte de alta confianza cercano. Si el usuario confirma que es el mismo incidente, se registra su voto positivo de inmediato (`confirmReport`) y se cierra el formulario con un Toast de agradecimiento, previniendo duplicados de manera activa.
+- **Acordeón Interactivo de Reportes Cercanos**: Rediseñado el listado `.rd-nearby-widget` en Paso 4 para reportes de baja/mediana confianza, dotándolo de cabeceras colapsables de transiciones suaves, tarjetas interactivas `.rd-nearby-card` expandibles con acordéon React (`expandedCandId`), fecha formateada localmente y botones verdes de participación directa "Sí, es el mismo (Me sumo)".
+- **Servicio de Moderación de Comentarios**: Creado `backend/app/services/moderation.py` para normalizar cadenas y censurar palabras vetadas en español general e insultos ecuatorianos. El sistema detecta y enmascara insultos de manera inteligente mediante coincidencias con límites de palabra (`regex`) y ordenación por longitud para evitar solapamientos.
+- **Endpoints de Comentarios**: Creados `POST /api/reports/{id}/comments` y `GET /api/reports/{id}/comments` en el backend, soportando control de autenticación JWT y paginación con `skip` y `limit`.
+- **Sección de Comentarios en Frontend**: Incorporado BottomSheet expandible en `ReportDetail.jsx` para listar comentarios vecinales y publicar nuevos comentarios de forma fluida.
+- **Modal de Linaje e Historial**: Diseñado y renderizado un panel modal superpuesto interactivo `.rd-modal-overlay` con desenfoque de fondo en `ReportDetail.jsx` que expone la fecha exacta de creación, fecha de última edición y total de confirmaciones ciudadanas reales, activado cómodamente por un gatillo `.rd-linaje-trigger-card`.
+
+### Cambiado
+- **Resolución Dinámica de Autor**: Actualizada la API de detalle y listado de reportes en el backend para retornar el nombre del creador `user_nombre`, resolviendo a `"Ciudadano Anónimo"` para reportes marcados anónimos de conformidad con la LOPDP ecuatoriana. Adaptado `ReportDetail.jsx` para renderizarlo dinámicamente.
+- **Schema Pydantic `ReportOut`**: Añadidos los campos `updated_at` y `user_nombre` para exponer historial de cambios e identidad.
+- **reportService.js**: Incorporados los métodos `getComments` y `createComment` para interactuar con la API de comentarios.
+
 ## [2026-05-31] — PWA: migración a vite-plugin-pwa y mapa base 100% offline (refinamiento de I6)
 
 ### Añadido

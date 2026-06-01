@@ -37,6 +37,8 @@ Con esto ya sabes:
    - Incremento I4 → `analisis/05_MOD3_REPORTES.md`
    - Incremento I5 → `analisis/06_MOD4_VISUALIZACION.md`
    - Incremento I6 → `analisis/07_MOD5_PWA_OFFLINE.md`
+   - Incremento I7 → `analisis/14_MOD6_GEOCOLABORACION.md`
+   - Incremento I8 → `analisis/15_MOD7_GAMIFICACION.md`
 8. Si la tarea implica base de datos → leer también `analisis/02_MODELO_DATOS.md`
 9. Si la tarea implica un flujo complejo → leer `analisis/10_DIAGRAMAS_SECUENCIA.md`
 // turbo
@@ -98,6 +100,7 @@ Con esto ya sabes:
 1. `docs/analisis/12_REQUISITOS_UI_UX.md` — los 4 pilares + reglas globales (mobile-first, 3 taps, contraste, feedback)
 2. `docs/analisis/13_SISTEMA_DISENO.md` — tokens, paletas, tipografía, voz, catálogo de componentes, a11y, anti-patrones
 3. `docs/ai/AGENTE_FRONTEND.md` — guía operativa: mapa de archivos, decisión rápida de checkpoints, patrones recurrentes, comandos de auditoría, checklist pre-commit
+4. `docs/analisis/16_USABILIDAD_CARTOGRAFICA.md` — solo si la tarea toca el **mapa o interacción cartográfica** (Eje 2): heurísticas de usabilidad de mapas web (Marques), DCU y trazabilidad PWA/offline. Es marco teórico transversal, no spec de un módulo.
 
 **Reglas no negociables**:
 - **0 hex hardcodeados** en JSX/JS — todo `var(--color-*)`. Excepción única: colores de categoría de RF-3.2.
@@ -305,8 +308,8 @@ Al pedir confirmación, presenta:
 
 ### 🔴 REGLAS CRÍTICAS DEL PROYECTO
 1. **Geofencing**: Todo reporte DEBE validarse en client (Turf.js) Y server (PostGIS)
-2. **Foto obligatoria**: No permitir reportes sin foto
-3. **Compresión**: Fotos ≤500KB antes de subir
+2. **Foto opcional**: Se recomienda adjuntar foto, pero NO bloquea el reporte (ADR-012). No añadir validaciones que rechacen reportes sin foto.
+3. **Compresión**: Si hay foto, comprimir a ≤500KB antes de subir
 4. **Auth**: Solo ciudadanos autenticados crean reportes
 5. **LOPDP**: Consentimiento explícito, derecho al olvido
 6. **JWT**: HS256, expira 7 días, header `Authorization: Bearer`
@@ -329,6 +332,7 @@ LEER SEGÚN NECESIDAD:
   docs/analisis/12_REQUISITOS_UI_UX.md → Si tocas UI: 4 pilares + reglas globales
   docs/analisis/13_SISTEMA_DISENO.md  → Si tocas UI: tokens, componentes, voz, a11y
   docs/ai/AGENTE_FRONTEND.md          → Si tocas UI: guía operativa (patrones, auditoría, checklist)
+  docs/analisis/16_USABILIDAD_CARTOGRAFICA.md → Si tocas mapa/interacción cartográfica: heurísticas de usabilidad de mapas (Eje 2, marco teórico)
   docs/gestion/DEUDA_TECNICA.md       → Siempre al inicio de un incremento: ítems diferidos que puede tocar este incremento
 
 ACTUALIZAR DESPUÉS DE TRABAJAR:

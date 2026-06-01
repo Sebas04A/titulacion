@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ShieldAlert, TrafficCone, CalendarHeart, Building2,
   Clock, MapPin, Share2, User,
-  AlertTriangle, CheckCircle2, ThumbsUp, Calendar
+  AlertTriangle, CheckCircle2, ThumbsUp, ThumbsDown, Calendar,
+  MessageSquare, History, ChevronRight
 } from 'lucide-react';
 import { Map, Marker } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -10,6 +11,7 @@ import { motion } from 'framer-motion';
 import reportService from '../../services/reportService';
 import { timeAgo } from '../../utils/timeAgo';
 import { useTheme } from '../../hooks/useTheme';
+import { useAuth } from '../../context/AuthContext';
 import Button from '../UI/Button/Button';
 import Spinner from '../UI/Spinner/Spinner';
 import './ReportDetail.css';
@@ -40,10 +42,68 @@ const ReportDetail = ({ reportId, onClose }) => {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [confirmed, setConfirmed] = useState(false);
+  const [submittingVote, setSubmittingVote] = useState(false);
   const [showImage, setShowImage] = useState(true);
 
   const { theme } = useTheme();
+  const { user } = useAuth();
+
+  const [comments, setComments] = useState([]);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [newCommentText, setNewCommentText] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [commentError, setCommentError] = useState(null);
+  const [showLinajeModal, setShowLinajeModal] = useState(false);
+
+  const fetchComments = async () => {
+    setLoadingComments(true);
+    setCommentError(null);
+    try {
+      const data = await reportService.getComments(reportId);
+      setComments(data);
+    } catch (err) {
+      console.error('Error fetching comments:', err);
+      setCommentError('No se pudieron cargar los comentarios.');
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  useEffect(() => {
+    if (reportId && showComments) {
+      fetchComments();
+    }
+  }, [reportId, showComments]);
+
+  const handleCommentSubmit = async (e) => {
+    e.preventDefault();
+    if (!newCommentText.trim()) return;
+
+    if (!user) {
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { variant: 'info', title: 'Inicio de sesión requerido', message: 'Debes iniciar sesión para comentar.' }
+      }));
+      return;
+    }
+
+    setSubmittingComment(true);
+    setCommentError(null);
+    try {
+      const addedComment = await reportService.createComment(reportId, newCommentText.trim());
+      setComments(prev => [addedComment, ...prev]);
+      setNewCommentText('');
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { variant: 'success', title: 'Comentario publicado', message: 'Tu comentario ha sido compartido con la comunidad.' }
+      }));
+    } catch (err) {
+      console.error('Error submitting comment:', err);
+      const errorMsg = err.response?.data?.detail || 'No se pudo publicar tu comentario.';
+      setCommentError(errorMsg);
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
 
   useEffect(() => {
     // Detectar si la conexión es lenta usando Network Information API
@@ -79,12 +139,46 @@ const ReportDetail = ({ reportId, onClose }) => {
     }
   };
 
-  const handleConfirm = () => {
-    if (confirmed) return;
-    setConfirmed(true);
-    window.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { variant: 'success', title: 'Reporte confirmado', message: 'Gracias por validar este reporte.' }
-    }));
+  const handleVote = async (votoTipo) => {
+    if (!user) {
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { variant: 'info', title: 'Inicio de sesión requerido', message: 'Debes iniciar sesión para valorar reportes.' }
+      }));
+      return;
+    }
+
+    if (report.user_id === user.id) {
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { variant: 'danger', title: 'Acción no permitida', message: 'No puedes votar en tu propio reporte.' }
+      }));
+      return;
+    }
+
+    setSubmittingVote(true);
+    try {
+      if (votoTipo === 'confirmar') {
+        await reportService.confirmReport(reportId);
+        window.dispatchEvent(new CustomEvent('toast:show', {
+          detail: { variant: 'success', title: 'Reporte confirmado', message: 'Gracias por validar este reporte.' }
+        }));
+      } else {
+        await reportService.disputeReport(reportId);
+        window.dispatchEvent(new CustomEvent('toast:show', {
+          detail: { variant: 'success', title: 'Reporte disputado', message: 'Has reportado este incidente como impreciso o falso.' }
+        }));
+      }
+
+      // Refrescar el detalle del reporte para que se expongan los totales reales
+      const updatedData = await reportService.getReportById(reportId);
+      setReport(updatedData);
+    } catch (err) {
+      const errorMsg = err.response?.data?.detail || 'No se pudo registrar tu voto.';
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { variant: 'danger', title: 'Error al votar', message: errorMsg }
+      }));
+    } finally {
+      setSubmittingVote(false);
+    }
   };
 
   const handleViewOnMap = () => {
@@ -259,28 +353,259 @@ const ReportDetail = ({ reportId, onClose }) => {
           <div className="rd-reporter__avatar">
             <User size={13} />
           </div>
-          <span className="rd-reporter__name">Reportado por un ciudadano</span>
+          <span className="rd-reporter__name">
+            Reportado por {report.user_nombre || 'un ciudadano'}
+          </span>
+        </div>
+
+        {/* ── Gatillo para Linaje del Dato (RF-6.4) ── */}
+        <div className="rd-linaje-trigger-container">
+          <div 
+            className="rd-linaje-trigger-card" 
+            onClick={() => setShowLinajeModal(true)} 
+            role="button" 
+            tabIndex={0}
+            aria-label="Abrir linaje de datos"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                setShowLinajeModal(true);
+              }
+            }}
+          >
+            <div className="rd-linaje-trigger-left">
+              <History size={18} className="rd-linaje-trigger-icon" />
+              <div className="rd-linaje-trigger-text">
+                <span className="rd-linaje-trigger-title">Trazabilidad y Linaje del Dato</span>
+                <span className="rd-linaje-trigger-subtitle">Creado, actualizado y validaciones ciudadanas</span>
+              </div>
+            </div>
+            <ChevronRight size={16} className="rd-linaje-trigger-arrow" />
+          </div>
+        </div>
+
+        {/* ── Sección de Comentarios (RF-6.3 & RF-6.5) ── */}
+        <div className="rd-section rd-comments-section">
+          <button 
+            type="button"
+            className="rd-comments-toggle"
+            onClick={() => setShowComments(!showComments)}
+            aria-expanded={showComments}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <MessageSquare size={18} />
+              <span style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--text-base)' }}>
+                Comentarios de la Comunidad
+              </span>
+            </div>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-primary)' }}>
+              {showComments ? 'Ocultar' : 'Ver comentarios'}
+            </span>
+          </button>
+
+          {showComments && (
+            <div className="rd-comments-body">
+              {/* Formulario para nuevo comentario */}
+              {user ? (
+                <form onSubmit={handleCommentSubmit} className="rd-comment-form">
+                  <textarea
+                    value={newCommentText}
+                    onChange={(e) => setNewCommentText(e.target.value)}
+                    placeholder="Vecino, aporta más detalles sobre este reporte..."
+                    maxLength={500}
+                    rows={2}
+                    className="rd-comment-textarea"
+                    required
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-2)' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                      {newCommentText.length}/500
+                    </span>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      isLoading={submittingComment}
+                      disabled={!newCommentText.trim() || submittingComment}
+                    >
+                      Comentar
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <div className="rd-comment-login-prompt">
+                  <p>Inicia sesión para aportar detalles a este reporte vecinal.</p>
+                </div>
+              )}
+
+              {commentError && (
+                <div className="banner banner--danger" style={{ margin: 'var(--space-2) 0' }}>
+                  <AlertTriangle size={16} />
+                  <span>{commentError}</span>
+                </div>
+              )}
+
+              {/* Lista de comentarios */}
+              {loadingComments ? (
+                <div style={{ display: 'flex', justifyContent: 'center', padding: '1rem' }}>
+                  <Spinner size="md" />
+                </div>
+              ) : comments.length > 0 ? (
+                <div className="rd-comments-list">
+                  {comments.map((comment) => (
+                    <div key={comment.id} className="rd-comment-item">
+                      <div className="rd-comment-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                          <div className="rd-comment-avatar">
+                            <User size={10} />
+                          </div>
+                          <span className="rd-comment-author">{comment.user_nombre || 'Vecino'}</span>
+                        </div>
+                        <span className="rd-comment-time">{timeAgo(comment.created_at)}</span>
+                      </div>
+                      <p className="rd-comment-text">{comment.contenido}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rd-comments-empty">
+                  <p>Aún no hay comentarios. ¡Sé el primero en aportar detalles!</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
+      {/* Logica de Geocolaboracion / Validacion Ciega */}
+      { (report.user_voted || (user && report.user_id === user.id)) ? (
+        <div className="rd-stats-card">
+          <p className="rd-stats-title">Validacion Comunitaria</p>
+          <div className="rd-stats-row">
+            <div className="rd-stat-pill rd-stat-pill--confirm">
+              <CheckCircle2 size={16} />
+              <span>{report.confirmations_count || 0} Confirmado{report.confirmations_count !== 1 ? 's' : ''}</span>
+            </div>
+            <div className="rd-stat-pill rd-stat-pill--dispute">
+              <AlertTriangle size={16} />
+              <span>{report.disputes_count || 0} Disputado{report.disputes_count !== 1 ? 's' : ''}</span>
+            </div>
+          </div>
+          {report.user_voted && (
+            <p className="rd-user-vote-hint">
+              Tu has {report.user_voted === 'confirmado' ? 'confirmado' : 'disputado'} este reporte.
+            </p>
+          )}
+          {user && report.user_id === user.id && (
+            <p className="rd-user-vote-hint">
+              Eres el autor de este reporte civico.
+            </p>
+          )}
+        </div>
+      ) : null }
+
       {/* ── Acciones ───────────────────────────────────────────── */}
-      <footer className="rd-actions">
-        <Button
-          variant={confirmed ? 'secondary' : 'ghost'}
-          leftIcon={confirmed ? <CheckCircle2 size={18} /> : <ThumbsUp size={18} />}
-          onClick={handleConfirm}
-          className={confirmed ? 'rd-btn-confirmed' : ''}
-        >
-          {confirmed ? 'Confirmado' : 'Confirmar'}
-        </Button>
+      <footer className="rd-actions-vertical">
+        { (!report.user_voted && (!user || report.user_id !== user.id)) && (
+          <div className="rd-actions-grid">
+            <Button
+              variant="ghost"
+              leftIcon={<ThumbsUp size={18} />}
+              onClick={() => handleVote('confirmar')}
+              disabled={submittingVote}
+              style={{ borderColor: 'var(--color-border)', color: 'var(--color-success-strong)' }}
+            >
+              Confirmar
+            </Button>
+            <Button
+              variant="ghost"
+              leftIcon={<ThumbsDown size={18} />}
+              onClick={() => handleVote('disputar')}
+              disabled={submittingVote}
+              style={{ borderColor: 'var(--color-border)', color: 'var(--color-danger-strong)' }}
+            >
+              Disputar
+            </Button>
+          </div>
+        ) }
         <Button
           variant="primary"
           leftIcon={<Share2 size={18} />}
           onClick={handleShare}
+          style={{ width: '100%' }}
         >
-          Compartir
+          Compartir Reporte
         </Button>
       </footer>
+
+      {/* ── Modal de Linaje e Historial del Dato (RF-6.4) ── */}
+      {showLinajeModal && (
+        <div className="rd-modal-overlay" onClick={() => setShowLinajeModal(false)}>
+          <div className="rd-modal-content animate-slide-up" onClick={(e) => e.stopPropagation()}>
+            <div className="rd-modal-header">
+              <h3 className="rd-modal-title">Linaje e Historial del Dato</h3>
+              <button 
+                type="button" 
+                className="rd-modal-close" 
+                onClick={() => setShowLinajeModal(false)}
+                aria-label="Cerrar modal"
+              >
+                &times;
+              </button>
+            </div>
+            
+            <div className="rd-modal-body">
+              <p className="rd-modal-intro">
+                Información de trazabilidad para auditar la procedencia, actualizaciones y validación del incidente cívico.
+              </p>
+
+              <div className="rd-linaje-card" style={{ marginTop: '0' }}>
+                <div className="rd-linaje-item">
+                  <Calendar size={18} className="rd-linaje-icon" />
+                  <div className="rd-linaje-details">
+                    <span className="rd-linaje-title">Fecha de Creación</span>
+                    <span className="rd-linaje-value">{formatExactDate(report.created_at)}</span>
+                    <span className="rd-linaje-meta">Registrado en la base de datos central de Quito</span>
+                  </div>
+                </div>
+
+                <div className="rd-linaje-item">
+                  <History size={18} className="rd-linaje-icon" />
+                  <div className="rd-linaje-details">
+                    <span className="rd-linaje-title">Última Modificación</span>
+                    <span className="rd-linaje-value">
+                      {new Date(report.updated_at).getTime() - new Date(report.created_at).getTime() > 1000 
+                        ? formatExactDate(report.updated_at) 
+                        : 'Sin modificaciones desde su creación'
+                      }
+                    </span>
+                    <span className="rd-linaje-meta">Cambios de estado o correcciones del reporte</span>
+                  </div>
+                </div>
+
+                <div className="rd-linaje-item">
+                  <ThumbsUp size={18} className="rd-linaje-icon" />
+                  <div className="rd-linaje-details">
+                    <span className="rd-linaje-title">Validación Ciudadana Real</span>
+                    <span className="rd-linaje-value">
+                      {report.confirmations_count !== null 
+                        ? `${report.confirmations_count} confirmaciones comunitarias válidas` 
+                        : 'Oculto por validación ciega (debes participar para revelar)'
+                      }
+                    </span>
+                    <span className="rd-linaje-meta">Auditoría real de respaldos vecinales libres de sesgo</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="rd-modal-footer">
+                <Button variant="primary" onClick={() => setShowLinajeModal(false)} style={{ width: '100%' }}>
+                  Entendido
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 };

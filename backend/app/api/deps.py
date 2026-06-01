@@ -37,3 +37,29 @@ def get_current_user(
         raise HTTPException(status_code=404, detail="User not found")
     
     return user
+
+
+from typing import Optional
+
+reusable_oauth2_optional = OAuth2PasswordBearer(
+    tokenUrl="/api/auth/login",
+    auto_error=False
+)
+
+def get_current_user_optional(
+    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(reusable_oauth2_optional)
+) -> Optional[User]:
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(
+            token, settings.JWT_SECRET, algorithms=["HS256"]
+        )
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            return None
+    except (jwt.PyJWTError, ValueError):
+        return None
+    
+    return db.query(User).filter(User.id == user_id).first()

@@ -27,6 +27,7 @@ class ReportCreate(ReportBase):
 class ReportOut(BaseModel):
     id: UUID
     user_id: Optional[UUID] = None  # se oculta cuando es_anonimo en lecturas públicas
+    user_nombre: Optional[str] = None  # expone el nombre del vecino o 'Ciudadano Anónimo'
     es_anonimo: bool = False
     category_id: int
     category: Optional[CategoryOut] = None
@@ -41,6 +42,12 @@ class ReportOut(BaseModel):
     # Estos campos se extraen del Geometry en el servicio/repo
     lat: float
     lng: float
+    updated_at: Optional[datetime] = None
+
+    # Geocolaboracion (I7)
+    confirmations_count: Optional[int] = None
+    disputes_count: Optional[int] = None
+    user_voted: Optional[str] = None  # 'confirmado', 'disputado' o None
 
     class Config:
         from_attributes = True

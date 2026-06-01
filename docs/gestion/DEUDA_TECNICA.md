@@ -15,10 +15,54 @@ Cada ítem tiene: de dónde viene, para cuándo está previsto, y qué hay que h
 | DT-004 | Mejoras generales de UI/UX en el mapa base | I3 | Post-MVP | Varios (tokens, sombras, contrastes, etc.) |
 | DT-006 | Estandarización y definición final de categorías | I3 | I4 | Varios (mocks, backend, iconos) |
 | DT-010 | Google Login no funciona tras túnel de URL rotativa | I6 | Antes de la defensa | Google Cloud Console (orígenes autorizados) + named tunnel |
+| DT-011 | Notificaciones Web Push iniciadas por servidor (API Web Push) | Eje 2 §4 | Post-MVP / trabajo futuro | Service Worker (`PushManager`) + backend de push (VAPID) + gestión de suscripciones |
+| DT-012 | Refinamiento de UI/UX de las funciones de geocolaboración (I7) | I7 | Post-MVP / pre-defensa | `frontend/src/components/Report/ReportForm.jsx` (sugerencia de proximidad y acordeón de cercanos), `ReportDetail.jsx` (comentarios, votos ciegos, modal de linaje) + sus CSS |
 
 ---
 
 ## Detalle
+
+### DT-012 — Refinamiento de UI/UX de geocolaboración (I7)
+
+**Origen**: I7 (Geocolaboración y Calidad). **Para**: post-MVP / antes de la defensa.
+
+La lógica y los flujos de I7 quedaron funcionales y validados, pero la **interfaz** se construyó
+de forma funcional-primero y conviene pulirla en una pasada dedicada de diseño. Pendientes
+detectados:
+
+- **Sugerencia de proximidad** (`ReportForm.jsx`): hay estilos inline con literales
+  (`style={{ padding: 'var(--space-4)', fontSize: 'var(--text-xs)', ... }}`) que deberían
+  migrarse a clases en `report-form.css`, respetando la regla de "0 estilos inline con literales".
+- **Acordeón de reportes cercanos** (`.rd-nearby-*`): revisar jerarquía visual, áreas táctiles
+  ≥44 px y transiciones bajo `prefers-reduced-motion`.
+- **Sección de comentarios y votos ciegos** (`ReportDetail.jsx`): consistencia con el sistema de
+  diseño (tokens, voz vecinal del copy), estados vacíos y de carga.
+- **Modal de linaje** (`.rd-modal-overlay`): contraste, foco/teclado (Esc cierra) y a11y.
+
+Hacer una pasada con `12_REQUISITOS_UI_UX.md` + `13_SISTEMA_DISENO.md` y la checklist de
+`AGENTE_FRONTEND.md`. No bloquea funcionalidad; es deuda de pulido visual y accesibilidad.
+
+### DT-011 — Notificaciones Web Push (iniciadas por servidor)
+
+**Origen**: Eje 2 §4 (características PWA). **Para**: post-MVP / trabajo futuro.
+
+El Eje 2 contempla notificaciones **Push** nativas vía la **API Web Push** para fomentar el
+retorno y la participación vecinal. Hoy I6 implementó solo notificaciones **locales** (Notification
+API local) que avisan cuando un reporte en cola se sincroniza con éxito; **no** hay push
+iniciado por el servidor.
+
+**Por qué se difiere**: requiere infraestructura no trivial — suscripción del cliente vía
+`PushManager` en el Service Worker, claves **VAPID**, almacenamiento de suscripciones y un
+servicio de envío en el backend. Excede el alcance del MVP y no es crítico para los flujos core
+(reportar, ver, validar).
+
+**Qué hacer**: registrar la suscripción push en el SW, persistir las suscripciones en backend,
+generar par de claves VAPID y enviar notificaciones ante eventos relevantes (ej. confirmaciones
+en reportes propios, reportes nuevos cercanos). Considerar la compatibilidad limitada en iOS.
+
+**Trazabilidad**: ver `analisis/16_USABILIDAD_CARTOGRAFICA.md` §4 y §6.
+
+---
 
 ### DT-010 — Google Login tras túnel HTTPS
 
@@ -32,17 +76,6 @@ en cada reconexión. El resto de la app funciona offline y online sin problema.
 **Qué hay que hacer**: montar un **Cloudflare named tunnel** con dominio fijo y
 **autorizar ese origen** en Google Cloud Console (OAuth → orígenes de JavaScript
 autorizados). No es un bug de código: es configuración de despliegue/credenciales.
-
-**Contexto**: El mapa no muestra una escala gráfica (barra de distancia), elemento estándar de usabilidad cartográfica.
-
-**Por qué se difirió**: En I3 el foco fue el core del mapa (GPS, geofencing, clustering); los controles secundarios quedaron fuera.
-
-**Qué hacer**: Usar el componente declarativo de `react-map-gl/maplibre`, **no** la API cruda `new maplibregl.ScaleControl`. `BaseMap.jsx` ya usa `react-map-gl/maplibre`, que expone `<ScaleControl />` como componente. Montarlo dentro de `<Map>`:
-```jsx
-import { ScaleControl } from 'react-map-gl/maplibre';
-// dentro de <Map> ...
-<ScaleControl maxWidth={80} unit="metric" position="bottom-left" />
-```
 
 ---
 

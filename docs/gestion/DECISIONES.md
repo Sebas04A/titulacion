@@ -398,3 +398,49 @@ Aprobada por el usuario. Se adoptan cinco medidas:
 - El SW real ya NO vive en `public/`; se genera desde `src/sw.js` en cada build. No editar un `sw.js` en `public/`.
 - La PWA es portable tras cualquier túnel HTTPS con un único endpoint; útil para demostrar en celular.
 - **Limitación conocida**: Google Login no funciona tras un túnel de URL rotativa (`*.trycloudflare.com` no autorizado en Google Cloud Console). Para la defensa se recomienda un *named tunnel* con dominio fijo y autorizar el origen.
+
+---
+
+## ADR-015: Parámetros de Geocolaboración y Gamificación (I7 / I8)
+
+**Fecha**: 2026-06-01
+**Estado**: Aceptada
+**Incremento**: I7 e I8
+
+### Contexto
+Las specs `14_MOD6` y `15_MOD7` dejaron varios parámetros marcados como "a definir" (radio de proximidad por categoría, ventana temporal, umbrales de confianza y de disputa, diccionario de moderación, catálogo de insignias). Hay que fijar valores concretos para poder implementar de forma autónoma sin frenar en cada checkpoint.
+
+### Decisión
+Aprobada por el usuario.
+
+**I7 — Detección de proximidad (RF-6.1)**
+1. **Todas las categorías son puntuales**: radio uniforme **50 m** (`categories.radio_proximidad_m` default `50`, coincide con el modelo de datos). La columna se mantiene por categoría para afinar casos concretos a futuro sin migración. (Se descartó el esquema puntual/zonal de radios variables.)
+2. **Ventana temporal con extensión por confirmación**: la recencia se mide desde la **última actividad** = `max(reports.created_at, fecha de la última confirmación del reporte)`, no desde la creación. Mientras el reporte siga recibiendo confirmaciones, sigue siendo candidato de proximidad (no caduca a los 30 días). Base: **30 días** sin actividad → deja de sugerirse.
+   - **Excepción futura**: ciertas categorías (a definir) usarán ventana **fija desde creación** (no extensible). Implica un flag futuro `categories.ventana_extensible` (BOOLEAN, default `true`); **no se crea aún** — pendiente hasta definir esas categorías.
+3. **Niveles de confianza**:
+   - **Alta**: dentro del **50% del radio** (≤25 m) **Y** última actividad **≤ 7 días** **Y** `similarity(título) ≥ 0.3`.
+   - **Baja** (aviso pasivo): dentro del radio completo sin cumplir las tres. La similitud solo refuerza "alta", nunca excluye candidatos.
+
+**I7 — Disputas y moderación**
+4. **Umbral de revisión de moderación**: marcar un reporte para revisión interna cuando tenga **≥ 3 disputas Y disputas > confirmaciones**. Nunca borra ni oculta automáticamente (regla de negocio RF-6.2).
+5. **Moderación de comentarios (RF-6.5)**: diccionario inicial de palabras vetadas (~30-40 términos, español ecuatoriano) en `backend/app/services/moderation.py`, match por palabra completa con normalización (minúsculas, sin tildes). Rate limiting y edición/borrado de comentarios quedan como sub-deuda post-MVP.
+
+**I8 — Catálogo de insignias (RF-7.2)**
+6. Catálogo inicial de 7 badges sobre 3 ejes de mérito:
+
+   | Nombre | requisito_tipo | requisito_cantidad |
+   |---|---|---|
+   | Primer Reporte | `reportes_activos` | 1 |
+   | Vecino Activo | `reportes_activos` | 10 |
+   | Cartógrafo del Barrio | `reportes_activos` | 50 |
+   | Primer Voto | `confirmaciones_emitidas` | 1 |
+   | Guardián del Barrio | `confirmaciones_emitidas` | 10 |
+   | Validador Confiable | `confirmaciones_emitidas` | 50 |
+   | Voz de la Comunidad | `confirmaciones_recibidas` | 25 |
+
+   `icono_url`: emojis o SVGs locales en `frontend/public/badges/` (sin servicio externo, coherente con offline-first).
+
+### Consecuencias
+- Implementación de I7/I8 desbloqueada sin ambigüedad.
+- Queda pendiente el flag `categories.ventana_extensible` y la definición de las categorías excepción (no extensibles); registrar como deuda cuando se aborde.
+- El umbral de moderación y el diccionario son ajustables; los valores aquí son el punto de partida del MVP.

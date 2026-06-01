@@ -45,7 +45,7 @@ proyecto/
 ```
 
 ## Estado Actual del Desarrollo
-**Incremento activo**: I7 — Geocolaboración y Calidad
+**Incremento activo**: I8 — Gamificación y Confianza
 Ver [ROADMAP.md](ROADMAP.md) para el plan completo.
 
 ## Reglas Críticas (¡NO ignorar!)

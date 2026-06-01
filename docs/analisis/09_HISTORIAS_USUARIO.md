@@ -141,3 +141,63 @@
   - [ ] Service Worker escucha evento `sync` o `navigator.onLine`
   - [ ] Lee IndexedDB, sube reportes pendientes, vacía cola, muestra Toast de éxito
 - **RF**: RF-5.4
+
+---
+
+## Epic 6: Geocolaboración y Calidad del Dato (Módulo 6)
+
+### HU-18: Sugerencia de Reporte Cercano (anti-duplicado)
+- **Historia**: Como ciudadano que va a reportar, quiero que la app me avise si ya existe un reporte parecido cerca, para confirmarlo en vez de duplicarlo, sin que me frene.
+- **Criterios de Aceptación**:
+  - [ ] Al fijar el pin, el sistema consulta reportes activos de la misma categoría dentro del radio definido para esa categoría (sin bloquear el wizard)
+  - [ ] Si hay candidato de alta confianza → mostrar su foto + ubicación con mensaje invitando a confirmarlo
+  - [ ] Descartar la sugerencia ("No, es otro") cuesta un solo toque y continúa el flujo
+- **RF**: RF-6.1
+
+### HU-19: Confirmación Ciega entre Pares
+- **Historia**: Como vecino, quiero confirmar o disputar un reporte sin ver antes los votos de otros, para que mi valoración sea independiente y no me deje llevar por la mayoría.
+- **Criterios de Aceptación**:
+  - [ ] Los conteos de confirmación/disputa permanecen ocultos hasta que emito mi propio voto
+  - [ ] Solo puedo votar una vez por reporte y no puedo votar el mío
+  - [ ] Una disputa nunca borra ni oculta automáticamente el reporte
+- **RF**: RF-6.2
+
+### HU-20: Comentarios Comunitarios en un Reporte
+- **Historia**: Como habitante de un barrio estigmatizado, quiero comentar un reporte para aportar contexto, corregir o avisar que ya se resolvió, para que la comunidad tenga voz.
+- **Criterios de Aceptación**:
+  - [ ] Vecinos autenticados pueden escribir comentarios (máx. 500 caracteres) en la ficha de detalle
+  - [ ] Los comentarios se listan paginados
+  - [ ] El lenguaje ofensivo es filtrado (bloqueado o censurado)
+- **RF**: RF-6.3, RF-6.5
+
+### HU-21: Linaje del Dato en la Ficha de Detalle
+- **Historia**: Como usuario que consulta un reporte, quiero ver su historia (creación, si fue editado, cuántas confirmaciones tiene), para confiar en la información.
+- **Criterios de Aceptación**:
+  - [ ] La ficha muestra fecha de creación e indicador "editado" (si `updated_at` > `created_at`)
+  - [ ] La ficha muestra el total de confirmaciones ciudadanas reales
+- **RF**: RF-6.4
+
+---
+
+## Epic 7: Gamificación y Confianza Ciudadana (Módulo 7)
+
+### HU-22: Perfil de Confianza del Ciudadano
+- **Historia**: Como ciudadano activo, quiero ver mi participación histórica (antigüedad, reportes activos, confirmaciones emitidas y recibidas), para entender mi reputación en la comunidad.
+- **Criterios de Aceptación**:
+  - [ ] El perfil muestra antigüedad, reportes activos, confirmaciones emitidas y reputación (confirmaciones recibidas)
+  - [ ] La reputación se deriva solo de confirmaciones reales, sin ratings inventados
+- **RF**: RF-7.1
+
+### HU-23: Obtención de Logros e Insignias
+- **Historia**: Como colaborador frecuente, quiero ganar insignias al alcanzar hitos, para sentirme reconocido y motivado a seguir aportando con calidad.
+- **Criterios de Aceptación**:
+  - [ ] Al alcanzar un hito (ej. 10 confirmaciones emitidas) se otorga la insignia automáticamente
+  - [ ] Las insignias ganadas se muestran en una vitrina dentro del perfil
+- **RF**: RF-7.2, RF-7.3
+
+### HU-24: Visualización del Impacto de mis Reportes
+- **Historia**: Como creador de un reporte, quiero ver cuántas personas lo han visto y cuántas lo han confirmado, para sentir que mi aporte tiene impacto real.
+- **Criterios de Aceptación**:
+  - [ ] El reporte muestra a su autor el número de visualizaciones totales
+  - [ ] El reporte muestra el número de confirmaciones recibidas
+- **RF**: RF-7.4

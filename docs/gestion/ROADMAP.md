@@ -1,6 +1,6 @@
 # Roadmap — Metodología Incremental
 
-## Estado Actual: `I7 — Geocolaboración y Calidad` 🔵
+## Estado Actual: `I8 — Gamificación y Confianza` 🔵
 
 ---
 
@@ -23,8 +23,8 @@ graph LR
     style I4 fill:#48BB78,color:#fff
     style I5 fill:#48BB78,color:#fff
     style I6 fill:#48BB78,color:#fff
-    style I7 fill:#4299E1,color:#fff
-    style I8 fill:#A0AEC0,color:#fff
+    style I7 fill:#48BB78,color:#fff
+    style I8 fill:#4299E1,color:#fff
 ```
 
 **Leyenda**: 🔵 En progreso | ⚪ Pendiente | ✅ Completado
@@ -73,16 +73,16 @@ graph LR
 - **HUs**: HU-15 a HU-17
 - **Detalle**: [I6_PWA_OFFLINE.md](I6_PWA_OFFLINE.md)
 
-### I7: Geocolaboración y Calidad 🔵
+### I7: Geocolaboración y Calidad ✅
 - **Objetivo**: Detección de proximidad, confirmaciones ciegas, comentarios comunitarios y linaje del dato
 - **Módulo**: Módulo 6
 - **RFs**: RF-6.1 a RF-6.5
 - **HUs**: HU-18 a HU-21
 - **Detalle**: [I7_GEOCOLABORACION.md](I7_GEOCOLABORACION.md)
 
-### I8: Gamificación y Confianza ⚪
-- **Objetivo**: Perfil de confianza transparente y motor de logros e insignias
+### I8: Gamificación y Confianza 🔵
+- **Objetivo**: Perfil de confianza transparente, motor de logros e insignias e impacto del reporte
 - **Módulo**: Módulo 7
-- **RFs**: RF-7.1 a RF-7.3
-- **HUs**: HU-22 a HU-23
+- **RFs**: RF-7.1 a RF-7.4
+- **HUs**: HU-22 a HU-24
 - **Detalle**: [I8_GAMIFICACION.md](I8_GAMIFICACION.md)

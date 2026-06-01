@@ -13,12 +13,16 @@ import {
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
+  Calendar,
   Image as ImageIcon,
   MapPin,
   Send,
-  EyeOff
+  EyeOff,
+  ThumbsUp
 } from 'lucide-react';
 import imageCompression from 'browser-image-compression';
+import axios from 'axios';
 import reportService from '../../services/reportService';
 import offlineService from '../../services/offlineService';
 import Chip from '../UI/Chip/Chip';
@@ -56,6 +60,44 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
   const [isCompressing, setIsCompressing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Estados de geocolaboracion Mod6
+  const [proximityCandidates, setProximityCandidates] = useState([]);
+  const [highConfidenceCandidate, setHighConfidenceCandidate] = useState(null);
+  const [ignoredProximity, setIgnoredProximity] = useState(false);
+  const [showNearbyList, setShowNearbyList] = useState(false);
+  const [expandedCandId, setExpandedCandId] = useState(null);
+
+  useEffect(() => {
+    const performProximityCheck = async () => {
+      if (!formData.category_id || !initialCoords || !navigator.onLine) return;
+      try {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL || '/api'}/reports/proximity-check`, {
+          params: {
+            lat: initialCoords.lat,
+            lng: initialCoords.lng,
+            category_id: formData.category_id,
+            titulo: formData.titulo || undefined
+          }
+        });
+        const candidates = response.data;
+        setProximityCandidates(candidates);
+        
+        // Criterio de sugerencia destacado
+        const high = candidates.find(c => c.confianza === 'alta');
+        setHighConfidenceCandidate(high || null);
+      } catch (err) {
+        console.error('Error performing proximity check:', err);
+      }
+    };
+
+    // Debounce corto para cuando escribe el titulo, o ejecucion inmediata ante categoria
+    const timer = setTimeout(() => {
+      performProximityCheck();
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [formData.category_id, formData.titulo, initialCoords]);
+
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -72,6 +114,7 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
 
   const handleCategorySelect = (id) => {
     setFormData(prev => ({ ...prev, category_id: id }));
+    setIgnoredProximity(false); // Reset proximity ignore state
     // Auto-advance to next step for better UX
     setTimeout(() => setStep(2), 300);
   };
@@ -210,6 +253,34 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
       }
       
       const msg = err.response?.data?.detail || 'Error al enviar el reporte. Revisa tu conexión.';
+      setError(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmPreexisting = async (candidateId) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await reportService.confirmReport(candidateId);
+      
+      // Dispatch success notification event
+      window.dispatchEvent(new CustomEvent('toast:show', {
+        detail: {
+          variant: 'success',
+          title: '¡Gracias por confirmar!',
+          message: 'Tu confirmación da más fuerza a este reporte vecinal.'
+        }
+      }));
+
+      // Trigger map update
+      window.dispatchEvent(new Event('report:created'));
+      
+      onSuccess?.();
+    } catch (err) {
+      console.error('Error al confirmar reporte existente:', err);
+      const msg = err.response?.data?.detail || 'Error al registrar tu confirmación. Inténtalo de nuevo.';
       setError(msg);
     } finally {
       setIsSubmitting(false);
@@ -378,6 +449,78 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
         );
 
       case 4:
+        if (highConfidenceCandidate && !ignoredProximity) {
+          return (
+            <div className="report-form__step animate-slide-in">
+              <div className="rd-proximity-suggestion" style={{ padding: 'var(--space-4)' }}>
+                <div className="rd-proximity-header">
+                  <ShieldAlert className="rd-proximity-icon" size={20} style={{ color: 'var(--color-warning-strong)' }} />
+                  <h3 style={{ fontSize: 'var(--text-base)', margin: 0, fontWeight: 'var(--weight-bold)' }}>¿Es el mismo reporte?</h3>
+                </div>
+                
+                <p className="rd-proximity-text" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: '1.4', margin: 0 }}>
+                  Detectamos este incidente similar activo muy cerca. Confírmalo para sumarte al reclamo vecinal y evitar duplicados:
+                </p>
+
+                <div className="rd-suggestion-card" style={{ padding: 'var(--space-3)', display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+                  {highConfidenceCandidate.foto_url ? (
+                    <img 
+                      src={highConfidenceCandidate.foto_url} 
+                      alt="Reporte existente" 
+                      className="rd-suggestion-img" 
+                      style={{ width: '60px', height: '60px', borderRadius: 'var(--radius-md)', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <div className="rd-suggestion-img" style={{ width: '60px', height: '60px', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justify: 'center', background: 'var(--color-surface-hover)' }}>
+                      <ImageIcon size={24} opacity={0.3} />
+                    </div>
+                  )}
+                  
+                  <div className="rd-suggestion-info" style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
+                    <span className="rd-suggestion-category" style={{ color: selectedCategory?.color_hex, fontSize: '10px', fontWeight: 'var(--weight-bold)', textTransform: 'uppercase' }}>
+                      {selectedCategory?.nombre.split(' (')[0]}
+                    </span>
+                    <h4 className="rd-suggestion-title" style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)', margin: 0, color: 'var(--color-text)' }}>{highConfidenceCandidate.titulo}</h4>
+                    <div className="rd-suggestion-address" style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                      <MapPin size={10} />
+                      <span>a {highConfidenceCandidate.dist_m}m de ti</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rd-suggestion-actions" style={{ display: 'flex', gap: 'var(--space-3)' }}>
+                  <Button 
+                    variant="primary" 
+                    onClick={() => handleConfirmPreexisting(highConfidenceCandidate.id)}
+                    isLoading={isSubmitting}
+                    leftIcon={<ThumbsUp size={16} />}
+                    size="sm"
+                    style={{ flex: 1 }}
+                  >
+                    Sí, es el mismo
+                  </Button>
+                  <Button 
+                    variant="secondary" 
+                    onClick={() => setIgnoredProximity(true)}
+                    disabled={isSubmitting}
+                    size="sm"
+                    style={{ flex: 1 }}
+                  >
+                    No, es otro
+                  </Button>
+                </div>
+              </div>
+              
+              {error && (
+                <div className="banner banner--danger" style={{ marginTop: 'var(--space-4)' }}>
+                  <AlertCircle size={18} />
+                  <span>{error}</span>
+                </div>
+              )}
+            </div>
+          );
+        }
+
         return (
           <div className="report-form__step animate-slide-in">
             <h2 className="report-form__step-title">Confirmación</h2>
@@ -412,6 +555,114 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
                 </div>
               </div>
             </div>
+
+            {proximityCandidates.length > 0 && (
+              <div className="rd-nearby-widget">
+                <button 
+                  type="button"
+                  className="rd-nearby-header"
+                  onClick={() => setShowNearbyList(!showNearbyList)}
+                  aria-expanded={showNearbyList}
+                >
+                  <div className="rd-nearby-header-left">
+                    <Info size={18} style={{ color: 'var(--color-primary)' }} />
+                    <div className="rd-nearby-title-badge">
+                      <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)' }}>
+                        Reportes similares en la zona
+                      </span>
+                      <span className="rd-nearby-badge">{proximityCandidates.length}</span>
+                    </div>
+                  </div>
+                  <div className="rd-nearby-header-right">
+                    <span>{showNearbyList ? 'Ocultar' : 'Ver reportes'}</span>
+                    <ChevronDown className={`rd-nearby-chevron ${showNearbyList ? 'rd-nearby-chevron--active' : ''}`} size={16} />
+                  </div>
+                </button>
+
+                {showNearbyList && (
+                  <div className="rd-nearby-list">
+                    {proximityCandidates.map((cand) => {
+                      const isExpanded = expandedCandId === cand.id;
+                      const formattedDate = cand.created_at 
+                        ? new Date(cand.created_at).toLocaleDateString('es-EC', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                          }) 
+                        : 'Reciente';
+
+                      return (
+                        <div 
+                          key={cand.id} 
+                          className={`rd-nearby-card ${isExpanded ? 'rd-nearby-card--expanded' : ''}`}
+                          onClick={() => setExpandedCandId(isExpanded ? null : cand.id)}
+                        >
+                          <div className="rd-nearby-card-main">
+                            <div className="rd-nearby-card-info">
+                              <h5 className="rd-nearby-card-title">{cand.titulo}</h5>
+                              <div className="rd-nearby-card-meta">
+                                <span className="rd-nearby-card-distance">
+                                  <MapPin size={10} />
+                                  a {cand.dist_m}m
+                                </span>
+                                {cand.similarity > 0 && (
+                                  <span>• {Math.round(cand.similarity * 100)}% similitud</span>
+                                )}
+                              </div>
+                            </div>
+                            <ChevronRight className="rd-nearby-card-arrow" size={16} />
+                          </div>
+
+                          <div className="rd-nearby-card-details">
+                            <div className="rd-nearby-card-details-content" onClick={(e) => e.stopPropagation()}>
+                              {cand.descripcion && (
+                                <p className="rd-nearby-card-desc">{cand.descripcion}</p>
+                              )}
+                              
+                              <div className="rd-nearby-card-extra-row">
+                                <div className="rd-nearby-card-address">
+                                  <Info size={12} style={{ color: 'var(--color-primary)' }} />
+                                  <span>{cand.direccion_texto || 'Zona identificada'}</span>
+                                </div>
+                                <div className="rd-nearby-card-date">
+                                  <Calendar size={12} />
+                                  <span>Reportado: {formattedDate}</span>
+                                </div>
+                              </div>
+
+                              {cand.foto_url && (
+                                <div className="rd-nearby-card-img-container">
+                                  <img 
+                                    src={cand.foto_url} 
+                                    alt="Reporte cercano" 
+                                    className="rd-nearby-card-img" 
+                                  />
+                                </div>
+                              )}
+
+                              <div className="rd-nearby-confirm-wrapper">
+                                <button
+                                  type="button"
+                                  className="rd-nearby-confirm-btn"
+                                  onClick={() => handleConfirmPreexisting(cand.id)}
+                                  disabled={isSubmitting}
+                                >
+                                  <ThumbsUp size={14} />
+                                  {isSubmitting ? 'Procesando...' : 'Sí, es el mismo (Me sumo)'}
+                                </button>
+                                <span className="rd-nearby-confirm-note">
+                                  Al sumarte, tu firma validará el reporte existente y evitará un duplicado.
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {formData.es_anonimo ? (
               <div style={{
@@ -508,7 +759,7 @@ const ReportForm = ({ onCancel, onSuccess, initialCoords }) => {
           >
             Siguiente
           </Button>
-        ) : (
+        ) : (highConfidenceCandidate && !ignoredProximity) ? null : (
           <Button 
             onClick={handleSubmit} 
             isLoading={isSubmitting}

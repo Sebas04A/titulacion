@@ -98,13 +98,48 @@ const reportService = {
   
   /**
    * Obtiene los detalles de un reporte específico.
+   * Pasa el token de autenticación opcionalmente para soportar validación ciega (Mod6).
    */
   async getReportById(id) {
+    const token = localStorage.getItem('token');
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
     try {
-      const response = await axios.get(`${API_URL}/reports/${id}`);
+      const response = await axios.get(`${API_URL}/reports/${id}`, { headers });
       return response.data;
     } catch (error) {
       console.error(`Error fetching report ${id}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Confirma un reporte vecinal (voto positivo).
+   */
+  async confirmReport(id) {
+    const token = localStorage.getItem('token');
+    try {
+      const response = await axios.post(`${API_URL}/reports/${id}/confirm`, null, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error confirming report ${id}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Disputa un reporte vecinal (voto negativo).
+   */
+  async disputeReport(id) {
+    const token = localStorage.getItem('token');
+    try {
+      const response = await axios.post(`${API_URL}/reports/${id}/dispute`, null, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error disputing report ${id}:`, error);
       throw error;
     }
   },
@@ -136,6 +171,37 @@ const reportService = {
       });
     } catch (error) {
       console.error(`Error deleting report ${id}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Obtiene la lista paginada de comentarios de un reporte.
+   */
+  async getComments(reportId, skip = 0, limit = 20) {
+    try {
+      const response = await axios.get(`${API_URL}/reports/${reportId}/comments`, {
+        params: { skip, limit }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error getting comments for report ${reportId}:`, error);
+      throw error;
+    }
+  },
+
+  /**
+   * Envía un nuevo comentario (requiere autenticación).
+   */
+  async createComment(reportId, contenido) {
+    const token = localStorage.getItem('token');
+    try {
+      const response = await axios.post(`${API_URL}/reports/${reportId}/comments`, { contenido }, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      return response.data;
+    } catch (error) {
+      console.error(`Error creating comment for report ${reportId}:`, error);
       throw error;
     }
   }
