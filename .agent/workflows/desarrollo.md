@@ -162,8 +162,11 @@ cd frontend && pnpm dev
 # La BD corre en el contenedor Podman `reportes_quito_db` (ver infrastructure/docker-compose.yml)
 
 # Si creaste/modificaste una migración: aplicarla con Alembic
-micromamba activate reportes-quito
-cd backend && alembic upgrade head
+# ⚠️ El binario `alembic` del entorno tiene el SHEBANG ROTO (apunta a una ruta de
+#    Python que ya no existe). NO uses `alembic` directo: invócalo como módulo:
+#       micromamba run -n reportes-quito python -m alembic upgrade head
+#    (igual para `current`, `heads`, `downgrade`, `revision`, etc.)
+cd backend && micromamba run -n reportes-quito python -m alembic upgrade head
 
 # Verificar que las tablas existen
 podman exec -it reportes_quito_db psql -U dev_user -d reportes_quito -c "\dt"

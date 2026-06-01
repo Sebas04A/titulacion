@@ -16,6 +16,7 @@ class Report(Base):
     direccion_texto = Column(String(255), nullable=True)
     estado = Column(String(15), nullable=False, default="activo")
     es_anonimo = Column(Boolean, nullable=False, server_default=func.false())
+    vistas = Column(Integer, nullable=False, server_default="0")
     deleted_at = Column(DateTime(timezone=True), nullable=True)
     fecha_reporte = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

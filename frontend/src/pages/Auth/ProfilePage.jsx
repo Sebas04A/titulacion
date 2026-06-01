@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import AuthLayout from '../../components/Auth/AuthLayout';
@@ -9,6 +9,7 @@ import Avatar from '../../components/UI/Avatar/Avatar';
 import Modal from '../../components/UI/Modal/Modal';
 import EmptyState from '../../components/UI/EmptyState/EmptyState';
 import { useToast } from '../../hooks/useToast';
+import userService from '../../services/userService';
 
 const ProfilePage = () => {
   const { user, logout, deleteAccount } = useAuth();
@@ -19,6 +20,24 @@ const ProfilePage = () => {
   const [globalAnonymous, setGlobalAnonymous] = useState(() => {
     return localStorage.getItem('global_anonymous') === 'true';
   });
+
+  const [stats, setStats] = useState(null);
+  const [loadingStats, setLoadingStats] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const data = await userService.getProfileStats();
+        setStats(data);
+      } catch (err) {
+        console.error('Error fetching profile stats:', err);
+      } finally {
+        setLoadingStats(false);
+      }
+    };
+    fetchStats();
+  }, []);
+
 
   const handleToggleAnonymous = (e) => {
     const val = e.target.checked;
@@ -110,64 +129,93 @@ const ProfilePage = () => {
 
         <hr className="divider" />
 
-        <div className="profile-section stack" style={{ gap: 'var(--space-3)' }}>
-          <div className="profile-toggle-row" style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: 'var(--space-3) var(--space-4)',
-            backgroundColor: 'var(--color-surface)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--color-border)',
-            transition: 'all 0.2s ease',
-            cursor: 'pointer'
-          }} onClick={() => handleToggleAnonymous({ target: { checked: !globalAnonymous } })}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <EyeOff size={18} style={{ color: globalAnonymous ? 'var(--color-primary)' : 'var(--color-text-muted)' }} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left' }}>
-                <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)', color: 'var(--color-text)' }}>
+        {/* Estadísticas de confianza avanzada (RF-7.1) */}
+        {loadingStats ? (
+          <div className="profile-stats-container">
+            <h3 className="profile-section-title">Mi Nivel de Confianza</h3>
+            <div className="profile-stats-grid">
+              <div className="profile-stat-card">
+                <span className="profile-stat-value">...</span>
+                <span className="profile-stat-label">Antigüedad</span>
+              </div>
+              <div className="profile-stat-card">
+                <span className="profile-stat-value">...</span>
+                <span className="profile-stat-label">Reportes Activos</span>
+              </div>
+            </div>
+          </div>
+        ) : stats ? (
+          <div className="profile-stats-container">
+            <h3 className="profile-section-title">Mi Nivel de Confianza</h3>
+            <div className="profile-stats-grid">
+              <div className="profile-stat-card" title={`Creado hace ${stats.antiguedad_texto}`}>
+                <span className="profile-stat-value">{stats.antiguedad_texto}</span>
+                <span className="profile-stat-label">Antigüedad</span>
+              </div>
+              <div className="profile-stat-card">
+                <span className="profile-stat-value">{stats.reportes_activos}</span>
+                <span className="profile-stat-label">Reportes Activos</span>
+              </div>
+              <div className="profile-stat-card">
+                <span className="profile-stat-value">{stats.confirmaciones_emitidas}</span>
+                <span className="profile-stat-label">Confirmaciones Emitidas</span>
+              </div>
+              <div className="profile-stat-card" title="Confirmaciones de la comunidad en tus reportes">
+                <span className="profile-stat-value">⭐ {stats.reputacion}</span>
+                <span className="profile-stat-label">Reputación Vecinal</span>
+              </div>
+            </div>
+
+            {/* Vitrina de logros e insignias ganadas (RF-7.3) */}
+            <h3 className="profile-section-title">Vitrina de Insignias</h3>
+            <div className="profile-badges-grid">
+              {stats.insignias && stats.insignias.length > 0 ? (
+                stats.insignias.map((badge) => (
+                  <div 
+                    key={badge.id} 
+                    className="profile-badge-item"
+                    title={`${badge.nombre}: ${badge.descripcion} (Obtenida el ${new Date(badge.obtenido_at).toLocaleDateString()})`}
+                  >
+                    <span className="profile-badge-emoji">{badge.icono_url}</span>
+                    <span className="profile-badge-name">{badge.nombre}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="profile-badge-empty">
+                  Aún no tienes insignias. ¡Aporta al barrio para ganarlas!
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        <hr className="divider" />
+
+        <div className="profile-section stack">
+          <div className="profile-toggle-row" onClick={() => handleToggleAnonymous({ target: { checked: !globalAnonymous } })}>
+            <div className="profile-toggle-info">
+              <EyeOff 
+                size={18} 
+                className={`profile-toggle-icon ${globalAnonymous ? 'profile-toggle-icon--active' : ''}`} 
+              />
+              <div className="profile-toggle-text">
+                <span className="profile-toggle-title">
                   Modo Anónimo Global
                 </span>
-                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>
+                <span className="profile-toggle-desc">
                   Reportes nuevos serán anónimos por defecto
                 </span>
               </div>
             </div>
-            <label className="switch-toggle" style={{
-              position: 'relative',
-              display: 'inline-block',
-              width: '44px',
-              height: '24px',
-              flexShrink: 0
-            }} onClick={(e) => e.stopPropagation()}>
+            <label className="switch-toggle" onClick={(e) => e.stopPropagation()}>
               <input
                 type="checkbox"
                 checked={globalAnonymous}
                 onChange={handleToggleAnonymous}
                 style={{ opacity: 0, width: 0, height: 0 }}
               />
-              <span className={`switch-slider ${globalAnonymous ? 'switch-slider--active' : ''}`} style={{
-                position: 'absolute',
-                cursor: 'pointer',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: globalAnonymous ? 'var(--color-primary)' : 'var(--color-border-strong)',
-                transition: '0.3s',
-                borderRadius: '24px',
-                display: 'flex',
-                alignItems: 'center',
-                padding: '2px'
-              }}>
-                <span style={{
-                  height: '20px',
-                  width: '20px',
-                  borderRadius: '50%',
-                  backgroundColor: 'white',
-                  transition: 'transform 0.3s',
-                  transform: globalAnonymous ? 'translateX(20px)' : 'translateX(0)'
-                }} />
+              <span className={`switch-slider ${globalAnonymous ? 'switch-slider--active' : ''}`}>
+                <span className={`switch-circle ${globalAnonymous ? 'switch-circle--active' : ''}`} />
               </span>
             </label>
           </div>
@@ -181,6 +229,7 @@ const ProfilePage = () => {
             Ver mis reportes
           </Button>
         </div>
+
 
         <div className="auth-footer">
           <Link to="/" className="auth-link back-link">

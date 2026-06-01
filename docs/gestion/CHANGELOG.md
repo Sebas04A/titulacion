@@ -3,6 +3,18 @@
 Todos los cambios notables del proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/).
 
+## [2026-06-01] — Incremento 8: Gamificación y Confianza
+
+### Añadido
+- **Tablas `badges` y `user_badges`** (motor de logros, RF-7.2/7.3): migración `b7f4a9c1d2e3` (encadenada sobre `752c63b5e024`). `badges` con PK entera y catálogo estático; `user_badges` con **PK compuesta `(user_id, badge_id)`** que garantiza idempotencia en BD (un usuario no gana el mismo badge dos veces) + `obtenido_at` e índice `idx_user_badges_user`. Modelos SQLAlchemy en `backend/app/models/badges.py`, registrados en `models/__init__.py`.
+- **Seed del catálogo de 7 insignias (ADR-015)** vía `op.bulk_insert` en la misma migración, con `icono_url` = emoji y `descripcion` en voz vecinal.
+- **Columna `reports.vistas`** (INT, `server_default='0'`, NOT NULL) para el contador de impacto del reporte (RF-7.4). Añadida al modelo `Report`.
+- **Nuevo Router y Endpoint de Usuarios**: Creado `backend/app/api/users.py` y registrado en `main.py` con el endpoint protegido `GET /api/users/profile-stats` para calcular en tiempo real la antigüedad, los reportes activos, confirmaciones emitidas, reputación e insignias obtenidas.
+- **Lógica de Asignación por Evento**: Diseñado `backend/app/services/badge_service.py` con `recalcular_badges(user_id, db)` para evaluar hitos y otorgar insignias de manera idempotente tras crear un reporte (`POST /api/reports/`) o votar en uno (`POST /api/reports/{id}/confirm`).
+- **Servicio y Vistas en el Frontend**: Creado `frontend/src/services/userService.js` para consumir la API de estadísticas. Rediseñada `ProfilePage.jsx` integrando la vitrina de logros y el nivel de confianza, removiendo completamente los estilos inline por clases robustas en `auth-card.css`.
+- **Estadísticas de Impacto de Reporte**: Integrada la visualización del contador de visitas en la Metadata Bar de `ReportDetail.jsx` y un panel de autor interactivo (`rd-author-panel`) con métricas detalladas (vistas, confirmaciones, disputas) en `ReportDetail.jsx` y `ReportDetail.css`.
+
+
 ## [2026-06-01] — Incremento 7: Geocolaboración y Calidad
 
 ### Añadido

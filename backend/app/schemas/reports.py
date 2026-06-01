@@ -49,5 +49,9 @@ class ReportOut(BaseModel):
     disputes_count: Optional[int] = None
     user_voted: Optional[str] = None  # 'confirmado', 'disputado' o None
 
+    # Gamificacion (I8)
+    vistas: int = 0
+
     class Config:
         from_attributes = True
+

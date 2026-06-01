@@ -328,3 +328,205 @@
     transform: none;
   }
 }
+
+/* Profile Gamification & Stats (RF-7.1, RF-7.3) */
+.profile-stats-container {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.profile-section-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  text-align: left;
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.profile-stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.profile-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-stat-value {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+}
+
+.profile-stat-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+/* Insignias Vitrina */
+.profile-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.profile-badge-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.profile-badge-item:hover {
+  transform: scale(1.05);
+  border-color: var(--color-info);
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-badge-emoji {
+  font-size: var(--text-2xl);
+  margin-bottom: 2px;
+}
+
+.profile-badge-name {
+  font-size: 10px;
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.profile-badge-empty {
+  grid-column: span 4;
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* Clean Toggle Styles without inline styles */
+.profile-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  width: 100%;
+}
+
+.profile-toggle-row:hover {
+  border-color: var(--color-border-strong);
+}
+
+.profile-toggle-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.profile-toggle-icon {
+  transition: color 0.2s ease;
+}
+
+.profile-toggle-icon--active {
+  color: var(--color-primary) !important;
+}
+
+.profile-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.profile-toggle-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+.profile-toggle-desc {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.switch-toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--color-border-strong);
+  transition: 0.3s;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+
+.switch-slider--active {
+  background-color: var(--color-primary);
+}
+
+.switch-circle {
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background-color: white;
+  transition: transform 0.3s;
+}
+
+.switch-circle--active {
+  transform: translateX(20px);
+}
+

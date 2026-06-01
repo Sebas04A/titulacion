@@ -3,7 +3,7 @@ import {
   ShieldAlert, TrafficCone, CalendarHeart, Building2,
   Clock, MapPin, Share2, User,
   AlertTriangle, CheckCircle2, ThumbsUp, ThumbsDown, Calendar,
-  MessageSquare, History, ChevronRight
+  MessageSquare, History, ChevronRight, Eye
 } from 'lucide-react';
 import { Map, Marker } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -304,7 +304,13 @@ const ReportDetail = ({ reportId, onClose }) => {
               {report.direccion_texto || 'Quito, Ecuador'}
             </span>
           </div>
+          <div className="rd-meta-divider" />
+          <div className="rd-meta-pill" title="Número de veces que los vecinos han visto este reporte">
+            <Eye size={14} className="rd-meta-icon" />
+            <span>{report.vistas || 0} {report.vistas === 1 ? 'vista' : 'vistas'}</span>
+          </div>
         </div>
+
 
         {/* Descripción (Subida de nivel) */}
         {report.descripcion && (
@@ -313,6 +319,28 @@ const ReportDetail = ({ reportId, onClose }) => {
             <p className="rd-description">{report.descripcion}</p>
           </div>
         )}
+
+        {/* Panel del Autor (Estadísticas de Impacto RF-7.4) */}
+        {user && report.user_id === user.id && (
+          <div className="rd-author-panel animate-fade-in">
+            <p className="rd-author-panel__title">📊 Estadísticas de tu Reporte</p>
+            <div className="rd-author-stats">
+              <div className="rd-author-stat" title="Total de visualizaciones recibidas">
+                <span className="rd-author-stat-value">{report.vistas || 0}</span>
+                <span className="rd-author-stat-label">Visualizaciones</span>
+              </div>
+              <div className="rd-author-stat" title="Confirmaciones vecinales de respaldo">
+                <span className="rd-author-stat-value">👍 {report.confirmations_count || 0}</span>
+                <span className="rd-author-stat-label">Confirmaciones</span>
+              </div>
+              <div className="rd-author-stat" title="Disputas o desacuerdos de la comunidad">
+                <span className="rd-author-stat-value">👎 {report.disputes_count || 0}</span>
+                <span className="rd-author-stat-label">Disputas</span>
+              </div>
+            </div>
+          </div>
+        )}
+
 
         {/* Info de Ubicación y Fecha Exacta — como cabecera del mapa */}
         <div className="rd-location-header">

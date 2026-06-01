@@ -438,7 +438,7 @@ Aprobada por el usuario.
    | Validador Confiable | `confirmaciones_emitidas` | 50 |
    | Voz de la Comunidad | `confirmaciones_recibidas` | 25 |
 
-   `icono_url`: emojis o SVGs locales en `frontend/public/badges/` (sin servicio externo, coherente con offline-first).
+   `icono_url`: **emoji guardado directamente en la columna** (decisión final en I8, se descartó la opción de SVGs en `frontend/public/badges/`). Sin archivos ni rutas que mantener, 100% offline-first y sin riesgo de 404.
 
 ### Consecuencias
 - Implementación de I7/I8 desbloqueada sin ambigüedad.

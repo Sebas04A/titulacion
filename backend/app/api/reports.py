@@ -248,8 +248,14 @@ def get_report(
     if not report:
         raise HTTPException(status_code=404, detail="Reporte no encontrado")
 
+    # Incrementar contador de vistas (RF-7.4)
+    report.vistas += 1
+    db.commit()
+    db.refresh(report)
+
     # Extraer lat/lng para el schema ReportOut
     point = to_shape(report.location)
+
     report.lat = point.y
     report.lng = point.x
 
@@ -390,6 +396,10 @@ async def create_report(
     db.commit()
     db.refresh(db_report)
     
+    # Recalcular insignias del creador del reporte (RF-7.2)
+    from app.services.badge_service import recalcular_badges
+    recalcular_badges(current_user.id, db)
+    
     # Mapper manual para los campos de geometría en el response
     # En Pydantic v2 la validación es estricta, por lo que asignamos temporalmente
     # los atributos al modelo SQLAlchemy antes de la validación
@@ -398,6 +408,7 @@ async def create_report(
     response_data = ReportOut.model_validate(db_report)
     
     return response_data
+
 
 
 @router.post("/{id}/confirm", status_code=status.HTTP_200_OK)
@@ -444,7 +455,15 @@ def confirm_report(
     db.add(db_vote)
     db.commit()
 
+    # Recalcular insignias por evento (RF-7.2)
+    from app.services.badge_service import recalcular_badges
+    # 1. Para el votante (confirmaciones emitidas)
+    recalcular_badges(current_user.id, db)
+    # 2. Para el creador del reporte (confirmaciones recibidas)
+    recalcular_badges(report.user_id, db)
+
     return {"message": "Reporte confirmado exitosamente."}
+
 
 
 @router.post("/{id}/dispute", status_code=status.HTTP_200_OK)
